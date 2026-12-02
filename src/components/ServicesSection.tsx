@@ -26,15 +26,13 @@ interface ServicesSectionProps {
   data?: ServiceItem[];
   dashboardData?: any;
   categories?: CategoryItem[];
-  city?: string;
-  state?: string;
 }
 
 const getRouteSlug = (nameOrSlug: string, categoryId?: number) => {
   if (!nameOrSlug) return "ac-repair";
   const lower = nameOrSlug.toLowerCase();
-  
-  if (/\bac\b/i.test(lower)) return "ac-repair";
+
+  if (lower.includes("ac")) return "ac-repair";
   if (lower.includes("washing")) return "washing-repair";
   if (lower.includes("geyser")) return "geyser-repair";
   if (lower.includes("gas")) return "gas-stove-repair";
@@ -43,7 +41,7 @@ const getRouteSlug = (nameOrSlug: string, categoryId?: number) => {
   if (lower.includes("refrigerator")) return "refrigerator-repair";
   if (lower.includes("microwave")) return "microwave-repair";
   if (lower.includes("water purifier")) return "water-purifier-repair";
-  if (/\btv\b/i.test(lower)) return "tv-repair";
+  if (lower.includes("tv")) return "tv-repair";
   if (lower.includes("computer")) return "computer-repair";
   if (lower.includes("deep") || lower.includes("home cleaning")) return "deep-cleaning";
   if (lower.includes("bathroom")) return "bathroom-cleaning";
@@ -52,7 +50,7 @@ const getRouteSlug = (nameOrSlug: string, categoryId?: number) => {
   if (lower.includes("handyman") || lower.includes("carpenter")) return "handyman";
   if (lower.includes("pest")) return "pest-control";
   if (lower.includes("cleaning package")) return "cleaning-packages";
-  if (/\bamc\b/i.test(lower)) return "amc-services";
+  if (lower.includes("amc")) return "amc-services";
 
   return nameOrSlug.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 };
@@ -100,29 +98,22 @@ const DEFAULT_PACKAGES: ServiceItem[] = [
   { id: 33, name: "Premium Cleaning Package", slug: "cleaning-packages" },
 ];
 
-export default function ServicesSection({ data, dashboardData, categories = [], city, state }: ServicesSectionProps) {
+export default function ServicesSection({ data, dashboardData, categories = [] }: ServicesSectionProps) {
   const [servicesList, setServicesList] = useState<ServiceItem[]>([]);
   const [fetchedCategories, setFetchedCategories] = useState<CategoryItem[]>([]);
-  const [cityName, setCityName] = useState(city || "Raipur");
-  const [stateName, setStateName] = useState(state || "Chhattisgarh");
+  const [cityName, setCityName] = useState("Raipur");
+  const [stateName, setStateName] = useState("Chhattisgarh");
   const [servingCities, setServingCities] = useState<any[]>([]);
 
   useEffect(() => {
-    if (city) setCityName(city);
-    if (state) setStateName(state);
-  }, [city, state]);
-
-  useEffect(() => {
-    if (!city) {
-      try {
-        const savedLoc = localStorage.getItem("selected_location");
-        if (savedLoc) {
-          const parsed = JSON.parse(savedLoc);
-          if (parsed.city) setCityName(parsed.city);
-          if (parsed.state) setStateName(parsed.state);
-        }
-      } catch (e) {}
-    }
+    try {
+      const savedLoc = localStorage.getItem("selected_location");
+      if (savedLoc) {
+        const parsed = JSON.parse(savedLoc);
+        if (parsed.city) setCityName(parsed.city);
+        if (parsed.state) setStateName(parsed.state);
+      }
+    } catch (e) { }
 
     const handleLocationChange = (e: any) => {
       if (e.detail) {
@@ -145,7 +136,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     fetchCities();
 
     return () => window.removeEventListener("location-changed", handleLocationChange);
-  }, [city]);
+  }, []);
 
   const handleCitySelect = (cityItem: any) => {
     const targetCity = typeof cityItem === "string" ? cityItem : cityItem.name;
@@ -165,12 +156,11 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     );
   };
 
-  const hasPropCategories =
-    (Array.isArray(categories) && categories.length > 0) ||
-    (Array.isArray(dashboardData?.categories) && dashboardData.categories.length > 0);
-
   useEffect(() => {
-    if (hasPropCategories) {
+    if (
+      (Array.isArray(categories) && categories.length > 0) ||
+      (Array.isArray(dashboardData?.categories) && dashboardData.categories.length > 0)
+    ) {
       return;
     }
 
@@ -186,7 +176,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     };
 
     fetchCategories();
-  }, [hasPropCategories]);
+  }, [categories, dashboardData]);
 
   useEffect(() => {
     if (Array.isArray(data) && data.length > 0) {
@@ -202,10 +192,8 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
             city_name: cityName,
           },
         });
-        if (Array.isArray(res.data?.data)) {
+        if (res.data?.data && Array.isArray(res.data.data)) {
           setServicesList(res.data.data);
-        } else {
-          setServicesList([]);
         }
       } catch (err) {
         console.error("Failed to fetch dynamic services for footer section", err);
@@ -283,29 +271,29 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     Array.isArray(categories) && categories.length > 0
       ? categories
       : Array.isArray(dashboardData?.categories) && dashboardData.categories.length > 0
-      ? dashboardData.categories
-      : fetchedCategories;
+        ? dashboardData.categories
+        : fetchedCategories;
 
   const categoryGroups: { key: string | number; title: string; items: ServiceItem[] }[] =
     categorySource.length > 0
       ? categorySource.map((cat) => ({
-          key: cat.id || cat.name,
-          title: cat.name,
-          items: getCategoryServices(cat),
-        }))
+        key: cat.id || cat.name,
+        title: cat.name,
+        items: getCategoryServices(cat),
+      }))
       : (() => {
-          const grouped = new Map<string, ServiceItem[]>();
-          servicesList.forEach((s) => {
-            const groupName = s.category_name || s.service_category?.name || "Services";
-            if (!grouped.has(groupName)) grouped.set(groupName, []);
-            grouped.get(groupName)!.push(s);
-          });
-          return Array.from(grouped.entries()).map(([title, items]) => ({
-            key: title,
-            title,
-            items,
-          }));
-        })();
+        const grouped = new Map<string, ServiceItem[]>();
+        servicesList.forEach((s) => {
+          const groupName = s.category_name || s.service_category?.name || "Services";
+          if (!grouped.has(groupName)) grouped.set(groupName, []);
+          grouped.get(groupName)!.push(s);
+        });
+        return Array.from(grouped.entries()).map(([title, items]) => ({
+          key: title,
+          title,
+          items,
+        }));
+      })();
 
   if (categoryGroups.length === 0 && servingCities.length === 0) return null;
 
@@ -319,7 +307,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
 
   const renderServiceLinks = (items: ServiceItem[], isRealApiItem = false) => {
     return items.map((item, index) => {
-      const slug = item.slug || getRouteSlug(item.name, item.service_category_id);
+      const slug = getRouteSlug(item.slug || item.name, item.service_category_id);
       const url = isRealApiItem && item.id
         ? `/service/${slug}?service_id=${item.id}`
         : `/service/${slug}`;
@@ -382,11 +370,10 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
                 <span key={cityItem.id || name} className="inline-flex items-center">
                   <span
                     onClick={() => handleCitySelect(cityItem)}
-                    className={`transition-colors cursor-pointer ${
-                      isCurrent
-                        ? "text-orange-600 font-bold"
-                        : "text-gray-700 hover:text-orange-600"
-                    }`}
+                    className={`transition-colors cursor-pointer ${isCurrent
+                      ? "text-orange-600 font-bold"
+                      : "text-gray-700 hover:text-orange-600"
+                      }`}
                   >
                     {name}
                   </span>
