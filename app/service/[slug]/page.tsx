@@ -260,7 +260,7 @@ const ACRepairLayout = () => {
     const fetchPageSecondaryData = async () => {
       try {
         const [servRes, faqRes] = await Promise.allSettled([
-          fetch(`${API_BASE_URL}/services`).then((r) => r.json()),
+          fetch(`${API_BASE_URL}/services?state_name=${encodeURIComponent(selectedLoc.state)}&city_name=${encodeURIComponent(selectedLoc.city)}`).then((r) => r.json()),
           fetch(`${API_BASE_URL}/faqs?type=User`, { headers: { Accept: "application/json" } }).then((r) => r.json()),
         ]);
 
@@ -317,7 +317,7 @@ const ACRepairLayout = () => {
     };
 
     fetchPageSecondaryData();
-  }, [apiService, service, serviceId, slug]);
+  }, [apiService, service, serviceId, slug, selectedLoc.city, selectedLoc.state]);
 
   const offers = apiService?.offers || [];
   const serviceFaqs = Array.isArray(apiService?.faqs) ? apiService.faqs : [];
@@ -2061,7 +2061,7 @@ const ACRepairLayout = () => {
       )}
 
       <div className="hidden sm:block">
-        <ServicesSection />
+        <ServicesSection city={selectedLoc.city} state={selectedLoc.state} />
       </div>
 
       {showWarrantyModal && (
