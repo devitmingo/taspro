@@ -80,28 +80,44 @@ export default function WishlistPage() {
   };
 
   const extractBulletPoints = (item: any): string[] => {
+    const shortText =
+      item.short_points ||
+      (Array.isArray(item.issueDescriptions) ? item.issueDescriptions[0]?.short_points : item.issueDescriptions?.short_points) ||
+      (Array.isArray(item.issue_descriptions) ? item.issue_descriptions[0]?.short_points : item.issue_descriptions?.short_points);
+    if (typeof shortText === "string" && shortText.trim()) {
+      const cleanShort = shortText
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/p>/gi, "\n")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&nbsp;/g, " ")
+        .trim();
+      const shortLines = cleanShort
+        .split(/,|\n/)
+        .map((s: string) => s.replace(/^[•\-\*]\s*/, "").trim())
+        .filter(Boolean);
+      if (shortLines.length > 0) return shortLines.slice(0, 2);
+    }
     if (Array.isArray(item.issueDescriptions) && item.issueDescriptions.length > 0) {
       const descText = item.issueDescriptions[0]?.description || "";
       const matches = descText.match(/<li[^>]*>(.*?)<\/li>/gi);
       if (matches && matches.length > 0) {
-        return matches.map((m: string) => m.replace(/<\/?[^>]+(>|$)/g, "").trim()).filter(Boolean);
+        return matches.map((m: string) => m.replace(/<\/?[^>]+(>|$)/g, "").trim()).filter(Boolean).slice(0, 2);
       }
     }
     if (typeof item.description === "string" && item.description.includes("<li")) {
       const matches = item.description.match(/<li[^>]*>(.*?)<\/li>/gi);
       if (matches && matches.length > 0) {
-        return matches.map((m: string) => m.replace(/<\/?[^>]+(>|$)/g, "").trim()).filter(Boolean);
+        return matches.map((m: string) => m.replace(/<\/?[^>]+(>|$)/g, "").trim()).filter(Boolean).slice(0, 2);
       }
     }
     if (typeof item.description === "string" && item.description.trim()) {
       const clean = item.description.replace(/<\/?[^>]+(>|$)/g, "").trim();
-      const lines = clean.split("\n").map((s: string) => s.trim()).filter(Boolean);
-      if (lines.length > 0) return lines;
+      const lines = clean.split(/,|\n/).map((s: string) => s.trim()).filter(Boolean);
+      if (lines.length > 0) return lines.slice(0, 2);
     }
     return [
-      "Verified professionals",
-      "Affordable pricing",
-      "Quick doorstep service",
+      "Verified professional doorstep service",
+      "Service assurance & 100% genuine parts",
     ];
   };
 
@@ -487,7 +503,11 @@ export default function WishlistPage() {
 
                           <div className="flex items-center gap-1.5 py-1.5 text-gray-600 dark:text-gray-400 text-xs">
                             <Clock className="w-3.5 h-3.5 shrink-0 text-gray-400" />
-                            <span>{item.duration || item.time || "30 min approx"}</span>
+                            <span>
+                              {item.duration_minutes
+                                ? `${item.duration_minutes} min approx`
+                                : (item.duration || item.time || "30 min approx")}
+                            </span>
                           </div>
                         </div>
 

@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import RedeemModal from "./Modals/ReedemModal";
 import RedeemSuccessModal from "./Modals/ReedemSuccessModal";
+import axios from "axios";
+import { API_BASE_URL } from "@/config/api";
 import { useAuth } from "@/context/AuthContext";
 import Swal from "sweetalert2";
 
@@ -32,13 +34,28 @@ export default function ReferEarn({ setActiveView, profile }: Props) {
   const [isCopied, setIsCopied] = useState(false);
   const [showFaq, setShowFaq] = useState(false);
 
-  // Dynamic user coins
-  const [coins, setCoins] = useState(453);
+  // Dynamic user coins from DB profile
+  const [coins, setCoins] = useState<number>(Number(profile?.coins ?? 0));
+  const [lastRedeemedAmount, setLastRedeemedAmount] = useState(0);
+  const [redeeming, setRedeeming] = useState(false);
 
   useEffect(() => {
     if (profile?.coins !== undefined && profile?.coins !== null) {
       setCoins(Number(profile.coins));
+      return;
     }
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    if (!token) return;
+    axios
+      .get(`${API_BASE_URL}/customers/profile`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      })
+      .then((res) => {
+        if (res.data?.status && res.data?.data) {
+          setCoins(Number(res.data.data.coins ?? 0));
+        }
+      })
+      .catch(() => {});
   }, [profile]);
 
   // Dynamic referral code and link
@@ -101,10 +118,59 @@ export default function ReferEarn({ setActiveView, profile }: Props) {
     }
   };
 
-  const handleRedeemSuccess = () => {
-    setIsRedeemOpen(false);
-    setIsSuccessOpen(true);
-    setCoins(0);
+  const handleRedeemSuccess = async () => {
+    if (redeeming || coins <= 0) return;
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    if (!token) {
+      Swal.fire({
+        icon: "warning",
+        title: "Login Required",
+        text: "Please sign in to redeem coins to your wallet.",
+        confirmButtonColor: "#FF6A00",
+      });
+      return;
+    }
+
+    try {
+      setRedeeming(true);
+      const amountToRedeem = coins;
+      const res = await axios.post(
+        `${API_BASE_URL}/customers/wallet/redeem-coins`,
+        { coins: amountToRedeem },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        }
+      );
+
+      if (res.data?.status) {
+        setLastRedeemedAmount(amountToRedeem);
+        setIsRedeemOpen(false);
+        setIsSuccessOpen(true);
+        setCoins(0);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("walletUpdated"));
+        }
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Redemption Failed",
+          text: res.data?.message || "Could not redeem coins.",
+          confirmButtonColor: "#FF6A00",
+        });
+      }
+    } catch (err: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Redemption Failed",
+        text: err.response?.data?.message || "Could not redeem coins to wallet.",
+        confirmButtonColor: "#FF6A00",
+      });
+    } finally {
+      setRedeeming(false);
+    }
   };
 
   return (
@@ -358,7 +424,7 @@ export default function ReferEarn({ setActiveView, profile }: Props) {
       <RedeemSuccessModal
         isSuccessOpen={isSuccessOpen}
         onClose={() => setIsSuccessOpen(false)}
-        redeemedAmount={coins}
+        redeemedAmount={lastRedeemedAmount}
       />
     </div>
   );

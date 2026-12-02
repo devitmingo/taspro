@@ -12,11 +12,20 @@ interface ServiceItem {
   slug?: string;
   category_name?: string;
   service_category_id?: number;
+  category_id?: number;
+  service_category?: { id?: number; name?: string };
+}
+
+interface CategoryItem {
+  id: number | string;
+  name: string;
+  services?: ServiceItem[];
 }
 
 interface ServicesSectionProps {
   data?: ServiceItem[];
   dashboardData?: any;
+  categories?: CategoryItem[];
 }
 
 const getRouteSlug = (nameOrSlug: string, categoryId?: number) => {
@@ -89,7 +98,7 @@ const DEFAULT_PACKAGES: ServiceItem[] = [
   { id: 33, name: "Premium Cleaning Package", slug: "cleaning-packages" },
 ];
 
-export default function ServicesSection({ data, dashboardData }: ServicesSectionProps) {
+export default function ServicesSection({ data, dashboardData, categories = [] }: ServicesSectionProps) {
   const [servicesList, setServicesList] = useState<ServiceItem[]>([]);
   const [cityName, setCityName] = useState("Raipur");
   const [stateName, setStateName] = useState("Chhattisgarh");
@@ -171,42 +180,99 @@ export default function ServicesSection({ data, dashboardData }: ServicesSection
     fetchServices();
   }, [data, cityName, stateName]);
 
-  if (!servicesList || servicesList.length === 0) return null;
+  const getCategoryServices = (cat: CategoryItem): ServiceItem[] => {
+    const catId = Number(cat.id);
+    const catName = (cat.name || "").toLowerCase();
 
-  const appliances = servicesList.filter((s) => {
-    const l = (s.name || "").toLowerCase();
-    return (
-      l.includes("ac") ||
-      l.includes("wash") ||
-      l.includes("refrig") ||
-      l.includes("geyser") ||
-      l.includes("stove") ||
-      l.includes("cooler") ||
-      l.includes("chimney") ||
-      l.includes("microwave") ||
-      l.includes("purifier") ||
-      l.includes("tv") ||
-      l.includes("computer") ||
-      s.service_category_id === 1
+    const fromServicesList = servicesList.filter(
+      (s) =>
+        Number(s.service_category_id || s.category_id) === catId ||
+        (s.category_name && s.category_name.toLowerCase() === catName)
     );
-  });
+    if (fromServicesList.length > 0) return fromServicesList;
 
-  const appliancesFinal = appliances;
+    if (Array.isArray(cat.services) && cat.services.length > 0) {
+      return cat.services;
+    }
 
-  const deepCleaning = servicesList.filter((s) => {
-    const l = (s.name || "").toLowerCase();
-    return (
-      l.includes("clean") ||
-      l.includes("bath") ||
-      l.includes("sofa") ||
-      l.includes("electric") ||
-      l.includes("plumb") ||
-      l.includes("carpenter") ||
-      s.service_category_id === 2
-    );
-  });
+    if (
+      dashboardData?.appliance_repair_services?.category_id === catId ||
+      catName.includes("appliance")
+    ) {
+      return (
+        dashboardData?.appliance_repair_services?.data ||
+        (Array.isArray(dashboardData?.appliance_repair_services)
+          ? dashboardData.appliance_repair_services
+          : [])
+      );
+    }
+    if (
+      dashboardData?.deep_cleaning_services?.category_id === catId ||
+      catName.includes("deep") ||
+      catName.includes("house cleaning")
+    ) {
+      return (
+        dashboardData?.deep_cleaning_services?.data ||
+        (Array.isArray(dashboardData?.deep_cleaning_services)
+          ? dashboardData.deep_cleaning_services
+          : [])
+      );
+    }
+    if (
+      dashboardData?.cleaning_packages?.category_id === catId ||
+      catName.includes("package")
+    ) {
+      return (
+        dashboardData?.cleaning_packages?.data ||
+        (Array.isArray(dashboardData?.cleaning_packages)
+          ? dashboardData.cleaning_packages
+          : [])
+      );
+    }
+    if (
+      dashboardData?.handyman_services?.category_id === catId ||
+      catName.includes("handyman")
+    ) {
+      return (
+        dashboardData?.handyman_services?.data ||
+        (Array.isArray(dashboardData?.handyman_services)
+          ? dashboardData.handyman_services
+          : [])
+      );
+    }
 
-  const cleaningFinal = deepCleaning;
+    return [];
+  };
+
+  const categorySource: CategoryItem[] =
+    Array.isArray(categories) && categories.length > 0
+      ? categories
+      : Array.isArray(dashboardData?.categories)
+      ? dashboardData.categories
+      : [];
+
+  const categoryGroups: { key: string | number; title: string; items: ServiceItem[] }[] =
+    categorySource.length > 0
+      ? categorySource.map((cat) => ({
+          key: cat.id || cat.name,
+          title: cat.name,
+          items: getCategoryServices(cat),
+        }))
+      : (() => {
+          const grouped = new Map<string, ServiceItem[]>();
+          servicesList.forEach((s) => {
+            const groupName = s.category_name || s.service_category?.name || "Services";
+            if (!grouped.has(groupName)) grouped.set(groupName, []);
+            grouped.get(groupName)!.push(s);
+          });
+          return Array.from(grouped.entries()).map(([title, items]) => ({
+            key: title,
+            title,
+            items,
+          }));
+        })();
+
+  if (categoryGroups.length === 0 && servingCities.length === 0) return null;
 
   const formatServiceNameWithCity = (name: string) => {
     if (!cityName) return name;
@@ -238,58 +304,37 @@ export default function ServicesSection({ data, dashboardData }: ServicesSection
 
   return (
     <>
-      <section className="py-10 sm:py-12 bg-[#EBEBEB] border-t border-gray-200 mt-6 sm:mt-10">
-        <LayoutContainer>
-          <div className="space-y-6">
-            {/* On-demand Services */}
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3">
-                On-demand Services we offer in {cityName} {stateName}
-              </h3>
+      {categoryGroups.length > 0 && (
+        <section className="py-10 sm:py-12 bg-[#EBEBEB] border-t border-gray-200 mt-6 sm:mt-10">
+          <LayoutContainer>
+            <div className="space-y-6">
+              {/* On-demand Services */}
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3">
+                  On-demand Services we offer in {cityName} {stateName}
+                </h3>
 
-              {/* Appliances Repair & Service */}
-              <div className="mb-4">
-                <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
-                  Appliances Repair & Service
-                </h4>
-                <div className="text-xs sm:text-sm leading-relaxed flex flex-wrap items-center gap-y-1">
-                  {renderServiceLinks(appliancesFinal, true)}
-                </div>
-              </div>
-
-              {/* Deep Cleaning Services */}
-              <div className="mb-4">
-                <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
-                  Deep Cleaning Services
-                </h4>
-                <div className="text-xs sm:text-sm leading-relaxed flex flex-wrap items-center gap-y-1">
-                  {renderServiceLinks(cleaningFinal, true)}
-                </div>
-              </div>
-
-              {/* Construction & Remodeling */}
-              <div className="mb-4">
-                <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
-                  Construction & Remodeling
-                </h4>
-                <div className="text-xs sm:text-sm leading-relaxed flex flex-wrap items-center gap-y-1">
-                  {renderServiceLinks(DEFAULT_CONSTRUCTION_SERVICES, false)}
-                </div>
-              </div>
-
-              {/* Cleaning Packages */}
-              <div className="mb-2">
-                <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
-                  Cleaning Packages
-                </h4>
-                <div className="text-xs sm:text-sm leading-relaxed flex flex-wrap items-center gap-y-1">
-                  {renderServiceLinks(DEFAULT_PACKAGES, false)}
-                </div>
+                {categoryGroups.map((group, idx) => (
+                  <div key={group.key} className={idx < categoryGroups.length - 1 ? "mb-4" : "mb-2"}>
+                    <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
+                      {group.title}
+                    </h4>
+                    <div className="text-xs sm:text-sm leading-relaxed flex flex-wrap items-center gap-y-1">
+                      {group.items.length > 0 ? (
+                        renderServiceLinks(group.items, true)
+                      ) : (
+                        <span className="text-xs text-gray-500">
+                          Coming soon in {cityName}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
-        </LayoutContainer>
-      </section>
+          </LayoutContainer>
+        </section>
+      )}
 
       <section className="py-2.5 bg-white border-t border-gray-200">
         <LayoutContainer>

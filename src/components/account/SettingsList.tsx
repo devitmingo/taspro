@@ -46,7 +46,23 @@ export default function SettingsList({
 }: Props) {
   const { user } = useAuth();
   const router = useRouter();
-  const [notify, setNotify] = useState(true);
+  const [notify, setNotify] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("taspro_notifications_enabled");
+      return saved === null ? true : saved === "true";
+    }
+    return true;
+  });
+
+  const handleToggleNotify = () => {
+    setNotify((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("taspro_notifications_enabled", String(next));
+      } catch (e) {}
+      return next;
+    });
+  };
 
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -55,80 +71,85 @@ export default function SettingsList({
   const [loadingAddress, setLoadingAddress] = useState(false);
 
   const [stats, setStats] = useState({
-    walletBalance: "2,450.00",
-    totalSavings: "1,860.00",
-    availableCoupons: 5,
-    totalBookings: 24,
+    walletBalance: "0.00",
+    totalSavings: "0.00",
+    availableCoupons: 0,
+    totalBookings: 0,
   });
 
   useEffect(() => {
-    if (
-      profile?.wallet_balance !== undefined &&
-      profile?.wallet_balance !== null &&
-      Number(profile.wallet_balance) > 0
-    ) {
-      setStats((prev) => ({
-        ...prev,
-        walletBalance: Number(profile.wallet_balance).toLocaleString("en-IN", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        }),
-      }));
-    }
-    if (
-      profile?.total_savings !== undefined &&
-      profile?.total_savings !== null &&
-      Number(profile.total_savings) > 0
-    ) {
-      setStats((prev) => ({
-        ...prev,
-        totalSavings: Number(profile.total_savings).toLocaleString("en-IN", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        }),
-      }));
-    }
+    const formatMoney = (val: any) =>
+      Number(val || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+
+    setStats((prev) => ({
+      ...prev,
+      walletBalance: formatMoney(profile?.wallet_balance ?? 0),
+      totalSavings:
+        profile?.total_savings !== undefined && profile?.total_savings !== null
+          ? formatMoney(profile.total_savings)
+          : prev.totalSavings,
+    }));
 
     const fetchAdditionalStats = async () => {
       const token =
         typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      if (!token) return;
-      const headers = {
-        Authorization: `Bearer ${token}`,
+      const headers: Record<string, string> = {
         Accept: "application/json",
       };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
 
       try {
-        const couponsRes = await axios.get(`${API_BASE_URL}/coupons`, {
-          headers,
-        });
-        if (
-          couponsRes.data?.status &&
-          Array.isArray(couponsRes.data.data) &&
-          couponsRes.data.data.length > 0
-        ) {
-          setStats((prev) => ({
-            ...prev,
-            availableCoupons: couponsRes.data.data.length,
-          }));
-        }
-      } catch (e) {}
+        const couponUrl = token
+          ? `${API_BASE_URL}/customers/coupons`
+          : `${API_BASE_URL}/coupons`;
+        const couponsRes = await axios.get(couponUrl, { headers });
+        const couponList = Array.isArray(couponsRes.data?.data)
+          ? couponsRes.data.data
+          : [];
+        setStats((prev) => ({
+          ...prev,
+          availableCoupons: couponList.length,
+        }));
+      } catch (e) {
+        setStats((prev) => ({ ...prev, availableCoupons: 0 }));
+      }
+
+      if (!token) return;
 
       try {
         const bookingsRes = await axios.get(
-          `${API_BASE_URL}/customers/bookings`,
+          `${API_BASE_URL}/customers/customer-bookings`,
           { headers },
         );
-        if (
-          bookingsRes.data?.status &&
-          Array.isArray(bookingsRes.data.data) &&
-          bookingsRes.data.data.length > 0
-        ) {
-          setStats((prev) => ({
-            ...prev,
-            totalBookings: bookingsRes.data.data.length,
-          }));
-        }
+        const rawData = bookingsRes.data?.data;
+        const bookingList = Array.isArray(rawData?.data)
+          ? rawData.data
+          : Array.isArray(rawData)
+          ? rawData
+          : [];
+        const totalCount =
+          typeof rawData?.total === "number" ? rawData.total : bookingList.length;
+
+        const computedSavings = bookingList.reduce((sum: number, b: any) => {
+          const itemDisc = Number(b.item_discount ?? b.discount ?? 0);
+          const couponDisc = Number(b.coupon_discount ?? 0);
+          const directSavings = Number(b.savings ?? 0);
+          return sum + (directSavings > 0 ? directSavings : itemDisc + couponDisc);
+        }, 0);
+
+        setStats((prev) => ({
+          ...prev,
+          totalBookings: totalCount,
+          totalSavings:
+            profile?.total_savings !== undefined && profile?.total_savings !== null
+              ? formatMoney(profile.total_savings)
+              : formatMoney(computedSavings),
+        }));
       } catch (e) {}
     };
 
@@ -336,115 +357,123 @@ export default function SettingsList({
       </div>
 
       {/* 2. Quick Stat Highlights - Premium Statistics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* 1. My Wallet */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* 1. Wallet Balance */}
         <div
           onClick={() => setActiveView("wallet")}
-          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-emerald-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between p-4 sm:p-5"
+          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-emerald-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-semibold text-gray-500 truncate">
-              My Wallet
-            </span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#E8F8EE] text-[#1EAA55] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-              <Wallet className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.2} />
+          <div className="p-4 sm:p-5 pb-3 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#E8F8EE] text-[#1EAA55] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <Wallet className="w-5 h-5" strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-gray-700 block truncate">
+                Wallet Balance
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-tight mt-1">
+                ₹{stats.walletBalance || "0.00"}
+              </p>
+              <p className="text-[11px] text-gray-400 mt-1 truncate">
+                Available for bookings &amp; services
+              </p>
             </div>
           </div>
 
-          <div className="my-2 sm:my-3">
-            <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-none">
-              ₹{stats.walletBalance || "0.00"}
-            </p>
-          </div>
-
-          <div>
-            <span className="text-[11px] sm:text-xs font-bold text-[#1EAA55] flex items-center gap-1 group-hover:gap-1.5 transition-all">
-              <span>View Balance</span>
-              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          <div className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#E8F8EE]/80 to-transparent">
+            <span className="text-xs font-bold text-[#1EAA55] flex items-center gap-1.5 group-hover:gap-2 transition-all">
+              <span>View Wallet</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </span>
           </div>
         </div>
 
-        {/* 2. Addresses */}
-        <div
-          onClick={handleSavedAddressClick}
-          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-blue-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between p-4 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-semibold text-gray-500 truncate">
-              Addresses
-            </span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-              <MapPin className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.2} />
-            </div>
-          </div>
-
-          <div className="my-2 sm:my-3">
-            <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-none">
-              {addresses.length > 0 ? `${addresses.length} Saved` : "1 Saved"}
-            </p>
-          </div>
-
-          <div>
-            <span className="text-[11px] sm:text-xs font-bold text-[#2563EB] flex items-center gap-1 group-hover:gap-1.5 transition-all">
-              <span>Manage Locations</span>
-              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </span>
-          </div>
-        </div>
-
-        {/* 3. Coupons */}
-        <div
-          onClick={() => setActiveView("coupon")}
-          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-amber-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between p-4 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-semibold text-gray-500 truncate">
-              Coupons
-            </span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-              <Ticket className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.2} />
-            </div>
-          </div>
-
-          <div className="my-2 sm:my-3">
-            <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-none">
-              Offers
-            </p>
-          </div>
-
-          <div>
-            <span className="text-[11px] sm:text-xs font-bold text-[#F97316] flex items-center gap-1 group-hover:gap-1.5 transition-all">
-              <span>View Coupons</span>
-              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </span>
-          </div>
-        </div>
-
-        {/* 4. Bookings */}
+        {/* 2. Total Savings on Orders */}
         <div
           onClick={() => router.push("/my-booking")}
-          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-purple-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between p-4 sm:p-5"
+          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-blue-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-semibold text-gray-500 truncate">
-              Bookings
-            </span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#F5F0FF] text-[#9333EA] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-              <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.2} />
+          <div className="p-4 sm:p-5 pb-3 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <HandCoins className="w-5 h-5" strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-gray-700 block truncate">
+                Total Savings on Orders
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-tight mt-1">
+                ₹{stats.totalSavings || "0.00"}
+              </p>
+              <p className="text-[11px] text-gray-400 mt-1 truncate">
+                You&apos;ve saved so far with TASpro
+              </p>
             </div>
           </div>
 
-          <div className="my-2 sm:my-3">
-            <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-none">
-              History
-            </p>
+          <div className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#EFF6FF]/80 to-transparent">
+            <span className="text-xs font-bold text-[#2563EB] flex items-center gap-1.5 group-hover:gap-2 transition-all">
+              <span>View Savings</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </span>
+          </div>
+        </div>
+
+        {/* 3. Available Coupons */}
+        <div
+          onClick={() => setActiveView("coupon")}
+          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-amber-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+        >
+          <div className="p-4 sm:p-5 pb-3 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <Ticket className="w-5 h-5" strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-gray-700 block truncate">
+                Available Coupons
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-tight mt-1">
+                {stats.availableCoupons} {stats.availableCoupons === 1 ? "Offer" : "Offers"}
+              </p>
+              <p className="text-[11px] text-gray-400 mt-1 truncate">
+                Service discounts &amp; special deals
+              </p>
+            </div>
           </div>
 
-          <div>
-            <span className="text-[11px] sm:text-xs font-bold text-[#9333EA] flex items-center gap-1 group-hover:gap-1.5 transition-all">
+          <div className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#FFF7ED]/90 to-transparent">
+            <span className="text-xs font-bold text-[#F97316] flex items-center gap-1.5 group-hover:gap-2 transition-all">
+              <span>View Coupons</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </span>
+          </div>
+        </div>
+
+        {/* 4. Booking History */}
+        <div
+          onClick={() => router.push("/my-booking")}
+          className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] hover:shadow-md hover:border-purple-200 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+        >
+          <div className="p-4 sm:p-5 pb-3 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#F5F0FF] text-[#9333EA] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <ClipboardList className="w-5 h-5" strokeWidth={2.2} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-gray-700 block truncate">
+                Booking History
+              </span>
+              <p className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-tight mt-1">
+                {stats.totalBookings} {stats.totalBookings === 1 ? "Booking" : "Bookings"}
+              </p>
+              <p className="text-[11px] text-gray-400 mt-1 truncate">
+                Total services booked till date
+              </p>
+            </div>
+          </div>
+
+          <div className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#F5F0FF]/90 to-transparent">
+            <span className="text-xs font-bold text-[#9333EA] flex items-center gap-1.5 group-hover:gap-2 transition-all">
               <span>Track Services</span>
-              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </span>
           </div>
         </div>
@@ -513,14 +542,17 @@ export default function SettingsList({
 
             <button
               type="button"
-              onClick={() => setNotify(!notify)}
-              className={`w-12 h-6.5 flex items-center rounded-full p-1 transition-colors duration-200 shrink-0 cursor-pointer ${
+              role="switch"
+              aria-checked={notify}
+              aria-label="Toggle notification settings"
+              onClick={handleToggleNotify}
+              className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-200 shrink-0 cursor-pointer ${
                 notify ? "bg-[#FF6A00]" : "bg-gray-300"
               }`}
             >
               <div
-                className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform transition-transform duration-200 ${
-                  notify ? "translate-x-5.5" : "translate-x-0"
+                className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
+                  notify ? "translate-x-5" : "translate-x-0"
                 }`}
               />
             </button>

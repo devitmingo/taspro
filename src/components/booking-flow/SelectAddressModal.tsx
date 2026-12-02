@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Plus, Pencil, Trash2 } from "lucide-react";
+import { X, Plus, Pencil } from "lucide-react";
 import { useState, useEffect } from "react";
 import Swal from "sweetalert2";
 import axios from "axios";
@@ -213,15 +213,6 @@ export const SelectAddressModal: React.FC<SelectAddressModalProps> = ({
                       aria-label="Edit Address"
                     >
                       <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleDelete(address, e)}
-                      className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete Address"
-                      aria-label="Delete Address"
-                    >
-                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>

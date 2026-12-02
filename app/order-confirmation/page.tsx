@@ -112,6 +112,13 @@ function OrderConfirmationContent() {
         ? Number(it.price || it.unit_price) 
         : (discountedPrice + Math.round(itemDiscount / (rawItems.length || 1)));
       const qty = Number(it.qty) || 1;
+      const rawDur = it.duration_minutes ?? it.duration ?? it.time;
+      const parsedDur =
+        typeof rawDur === "number" && rawDur > 0
+          ? rawDur
+          : typeof rawDur === "string" && rawDur.match(/\d+/)
+          ? Number(rawDur.match(/\d+/)![0])
+          : 30;
       return {
         id: it.detail_id || idx + 1,
         name: it.subtitle || it.name || "Gas Filling",
@@ -121,6 +128,7 @@ function OrderConfirmationContent() {
         originalPrice,
         discountedPrice,
         amount: originalPrice * qty,
+        durationMinutes: parsedDur,
         warranty: it.warranty || (it.warranty_days ? `${it.warranty_days} Days` : "30 Days"),
         image: getImageUrl(it.image, "/tas.logo.png"),
       };
@@ -149,9 +157,9 @@ function OrderConfirmationContent() {
         ? `${orderCreatedTime}, ${b.slot_time}`
         : `${orderCreatedTime}, 09:00 AM`);
 
-    const altMobile = cd.alt_mobile || b.alt_mobile 
-      ? `+91 ${(cd.alt_mobile || b.alt_mobile).replace(/\D/g, "").slice(-10)}` 
-      : "";
+    const primaryDigits = (cd.phone || b.mobile || "").replace(/\D/g, "").slice(-10);
+    const altDigits = (cd.alt_mobile || b.alt_mobile || "").replace(/\D/g, "").slice(-10);
+    const altMobile = altDigits && altDigits !== primaryDigits ? `+91 ${altDigits}` : "";
 
     setBookingData({
       orderId: b.booking_no || apiData.delivery_status?.order_id || `ENQ-00${b.booking_id || 33}`,
@@ -175,8 +183,8 @@ function OrderConfirmationContent() {
       ],
       bookingDate: orderCreatedTime,
       scheduledTime,
-      customerName: cd.name || "Amit Jaiswal",
-      customerPhone: cd.phone ? `+91 ${cd.phone.replace(/\D/g, "").slice(-10)}` : "+91 7812991993",
+      customerName: cd.name || "Customer",
+      customerPhone: primaryDigits ? `+91 ${primaryDigits}` : "",
       altPhone: altMobile,
       customerAddress: cd.address || "259, hirapur, Raipur, Chhattisgarh, 492099",
       otp: sp.otp || sp.service_otp || b.otp || "4826",
@@ -223,6 +231,13 @@ function OrderConfirmationContent() {
             const qty = it.quantity || 1;
             const originalPrice = it.originalPrice || it.strike_price || (it.price ? it.price + Math.round(discount / (rawItems.length || 1)) : 236);
             const discountedPrice = it.price || it.discountedPrice || 200;
+            const rawDur = it.duration_minutes ?? it.duration ?? it.time;
+            const parsedDur =
+              typeof rawDur === "number" && rawDur > 0
+                ? rawDur
+                : typeof rawDur === "string" && rawDur.match(/\d+/)
+                ? Number(rawDur.match(/\d+/)![0])
+                : 30;
             return {
               id: it.id || idx + 1,
               name: it.name || it.serviceName || "Gas Filling",
@@ -232,6 +247,7 @@ function OrderConfirmationContent() {
               originalPrice,
               discountedPrice,
               amount: originalPrice * qty,
+              durationMinutes: parsedDur,
               warranty: it.warrantyDays ? `${it.warrantyDays} Days` : "30 Days",
               image: getImageUrl(it.image || it.icon, "/tas.logo.png"),
             };
@@ -384,9 +400,7 @@ function OrderConfirmationContent() {
         .then((res) => {
           if (res.data?.data && res.data.data.length > 0) {
             setAddresses(res.data.data);
-            if (!activeAddress) {
-              setActiveAddress(res.data.data[0]);
-            }
+            setActiveAddress((prev: any) => prev || res.data.data[0]);
           }
         })
         .catch((e) => console.log(e));
@@ -399,82 +413,59 @@ function OrderConfirmationContent() {
     const fetchCityServices = async () => {
       try {
         const dynamicList: any[] = [];
-
-        // 1. Fetch service issues available in the selected city
-        const issuesUrl = `${API_BASE_URL}/service-issues?city_name=${encodeURIComponent(cityName)}`;
-        // 2. Fetch services available in the selected city
         const servicesUrl = `${API_BASE_URL}/services?city_name=${encodeURIComponent(cityName)}&state_name=${encodeURIComponent(stateName)}`;
+        const servicesRes = await fetch(servicesUrl).then((r) => r.json());
 
-        const [issuesRes, servicesRes] = await Promise.allSettled([
-          fetch(issuesUrl).then((r) => r.json()),
-          fetch(servicesUrl).then((r) => r.json()),
-        ]);
+        const bookedServiceName = (bookingData?.serviceName || "").toLowerCase().trim();
+        const bookedServiceIds = new Set<string>(
+          [
+            bookingData?.serviceId,
+            ...(Array.isArray(bookingData?.items)
+              ? bookingData.items.map((it: any) => it.service_id || it.serviceId)
+              : []),
+          ]
+            .filter(Boolean)
+            .map((id: any) => String(id).trim())
+        );
 
-        // Add service issues available in this city
-        if (issuesRes.status === "fulfilled" && issuesRes.value?.data) {
-          const issuesData = issuesRes.value.data;
-          if (Array.isArray(issuesData)) {
-            issuesData.forEach((issue: any) => {
-              const basePrice = Number(issue.base_price) || 200;
-              const strikePrice =
-                Number(issue.strike_price) || Math.round(basePrice * 1.18);
-              const serviceSlug =
-                issue.service?.slug || "ac-repair-appliances-repair-service";
+        const servicesData = servicesRes?.data;
+        if (Array.isArray(servicesData)) {
+          servicesData.forEach((s: any) => {
+            const sNameLower = (s.name || "").toLowerCase().trim();
+            const isAlreadyBooked =
+              (bookedServiceIds.size > 0 && bookedServiceIds.has(String(s.id).trim())) ||
+              (bookedServiceName &&
+                (sNameLower === bookedServiceName ||
+                  sNameLower.includes(bookedServiceName) ||
+                  bookedServiceName.includes(sNameLower)));
 
+            if (isAlreadyBooked) return;
+
+            if (
+              !dynamicList.some(
+                (item) => item.name.toLowerCase() === sNameLower
+              )
+            ) {
+              const visitingCharge = Number(s.visiting_charge) || 200;
               dynamicList.push({
-                id: `issue_${issue.id}`,
-                name: issue.name,
-                slug: `${serviceSlug}?service_id=${issue.service_id || issue.service?.id || 1}`,
+                id: `svc_${s.id}`,
+                name: s.name,
+                slug:
+                  s.slug
+                    ? `${s.slug}?service_id=${s.id}`
+                    : `service?service_id=${s.id}`,
                 image: getImageUrl(
-                  issue.icon_url || issue.icon,
-                  "/bathroom.png",
+                  s.image || s.home_icon_image,
+                  "/washing-machine.png"
                 ),
-                price: basePrice > 0 ? basePrice : 199,
-                strikePrice:
-                  strikePrice > basePrice
-                    ? strikePrice
-                    : Math.round(basePrice * 1.2),
-                rating: 5.0,
-                reviews: "1.2k",
-                duration: issue.duration_minutes
-                  ? `${issue.duration_minutes} mins`
-                  : "45 mins",
+                price: visitingCharge,
+                strikePrice: Math.round(visitingCharge * 1.2),
+                rating: s.rating ? parseFloat(s.rating) : 4.8,
+                reviews: s.reviews ? `${s.reviews}k` : "1.2k",
+                duration: s.duration_minutes ? `${s.duration_minutes} mins` : "45 mins",
               });
-            });
-          }
-        }
-
-        // Also add services that have active service issues in this city
-        if (servicesRes.status === "fulfilled" && servicesRes.value?.data) {
-          const servicesData = servicesRes.value.data;
-          if (Array.isArray(servicesData)) {
-            servicesData.forEach((s: any) => {
-              if (
-                !dynamicList.some(
-                  (item) =>
-                    item.name.toLowerCase() === (s.name || "").toLowerCase(),
-                )
-              ) {
-                const visitingCharge = Number(s.visiting_charge) || 200;
-                dynamicList.push({
-                  id: `svc_${s.id}`,
-                  name: s.name,
-                  slug:
-                    s.slug ||
-                    `ac-repair-appliances-repair-service?service_id=${s.id}`,
-                  image: getImageUrl(
-                    s.image || s.home_icon_image,
-                    "/washing-machine.png",
-                  ),
-                  price: visitingCharge,
-                  strikePrice: Math.round(visitingCharge * 1.2),
-                  rating: s.rating ? parseFloat(s.rating) : 4.8,
-                  reviews: s.reviews ? `${s.reviews}k` : "1.2k",
-                  duration: "45 mins",
-                });
-              }
-            });
-          }
+            }
+          });
         }
 
         if (isMounted) {
@@ -688,7 +679,15 @@ function OrderConfirmationContent() {
 
                   <div className="flex items-center gap-1.5 text-gray-500">
                     <Clock className="w-4 h-4 text-gray-400" />
-                    <span>Approx. 30-60 Mins</span>
+                    <span>
+                      Approx.{" "}
+                      {items.reduce(
+                        (sum: number, it: any) =>
+                          sum + Number(it.durationMinutes || 30) * Number(it.quantity || 1),
+                        0
+                      ) || 30}{" "}
+                      Mins
+                    </span>
                   </div>
                 </div>
               </div>
@@ -829,10 +828,10 @@ function OrderConfirmationContent() {
                         Customer Name
                       </p>
                       <p className="font-bold text-gray-900 text-sm">
-                        {displayAddress.full_name ||
+                        {bookingData?.customerName ||
+                          displayAddress.full_name ||
                           displayAddress.name ||
-                          bookingData?.customerName ||
-                          "Amit Jaiswal"}
+                          "Customer"}
                       </p>
                     </div>
                   </div>
@@ -844,10 +843,10 @@ function OrderConfirmationContent() {
                         Phone Number
                       </p>
                       <p className="font-bold text-gray-900">
-                        {displayAddress.contact_number ||
+                        {bookingData?.customerPhone ||
+                          displayAddress.contact_number ||
                           displayAddress.phone ||
-                          bookingData?.customerPhone ||
-                          "+91 7812991993"}
+                          "—"}
                       </p>
                     </div>
                   </div>
@@ -860,7 +859,7 @@ function OrderConfirmationContent() {
                         <p className="text-[11px] text-gray-400 font-medium">
                           Alternate Number
                         </p>
-                        {(bookingData?.altPhone || displayAddress.alt_contact_number || displayAddress.altPhone) && (
+                        {bookingData?.altPhone && (
                           <button
                             type="button"
                             onClick={handleOpenAltPhonePrompt}
@@ -871,9 +870,9 @@ function OrderConfirmationContent() {
                           </button>
                         )}
                       </div>
-                      {bookingData?.altPhone || displayAddress.alt_contact_number || displayAddress.altPhone ? (
+                      {bookingData?.altPhone ? (
                         <p className="font-bold text-gray-900">
-                          {bookingData?.altPhone || displayAddress.alt_contact_number || displayAddress.altPhone}
+                          {bookingData.altPhone}
                         </p>
                       ) : (
                         <button
@@ -981,73 +980,71 @@ function OrderConfirmationContent() {
                 </h3>
               </div>
 
-              {/* Items list breakdown */}
-              <div className="space-y-2.5 text-xs sm:text-sm">
-                {items.map((it: any, i: number) => {
-                  const lineMRP = (it.originalPrice || it.unitPrice || 236) * (it.quantity || 1);
-                  return (
-                    <div key={i} className="flex justify-between text-gray-600">
-                      <span className="truncate pr-2">
-                        {it.name} ({it.quantity || 1} × ₹{it.originalPrice || it.unitPrice})
+              {/* Cart-style Price Summary */}
+              {(() => {
+                const totalItemCount =
+                  items.reduce((sum: number, it: any) => sum + Number(it.quantity || 1), 0) || 1;
+                const totalMRPDisplay = Math.round(
+                  Number(
+                    bookingData?.grossTotal ||
+                      items.reduce(
+                        (sum: number, it: any) =>
+                          sum + Number(it.originalPrice || it.unitPrice || 0) * Number(it.quantity || 1),
+                        0
+                      )
+                  )
+                );
+                const itemDiscountDisplay = Math.round(Number(bookingData?.itemDiscount || 0));
+                const couponDiscountDisplay = Math.round(Number(bookingData?.couponDiscount || 0));
+
+                return (
+                  <div className="space-y-1">
+                    <div className="divide-y divide-gray-100">
+                      {/* Total Item */}
+                      <div className="flex justify-between items-start pb-3.5">
+                        <div>
+                          <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">
+                            Total Item ({totalItemCount})
+                          </p>
+                          <p className="text-xs text-gray-500 mt-0.5">(Inclusive of all taxes)</p>
+                        </div>
+                        <p className="text-sm sm:text-base font-bold text-[#0b1a30]">
+                          ₹{totalMRPDisplay.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+
+                      {/* Item Discount */}
+                      <div className="flex justify-between items-center py-3.5">
+                        <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">Item Discount</p>
+                        <p className="text-sm sm:text-base font-bold text-[#059669]">
+                          -₹{itemDiscountDisplay.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+
+                      {/* Coupon Discount */}
+                      <div className="flex justify-between items-center py-3.5">
+                        <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">
+                          Coupon Discount {bookingData?.couponCode ? `(${bookingData.couponCode})` : ""}
+                        </p>
+                        <p className="text-sm sm:text-base font-bold text-[#059669]">
+                          {couponDiscountDisplay > 0
+                            ? `-₹${couponDiscountDisplay.toLocaleString("en-IN")}`
+                            : "-₹0"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="bg-[#f4f6f8] rounded-xl px-4 py-3.5 flex justify-between items-center mt-2">
+                      <span className="font-bold text-base sm:text-lg text-[#0b1a30]">
+                        Total Amount
                       </span>
-                      <span className="font-semibold text-gray-800">
-                        ₹{lineMRP}
+                      <span className="text-xl sm:text-2xl font-black text-[#0b1a30] tracking-tight">
+                        ₹{Math.round(Number(bookingData?.totalAmount || 0)).toLocaleString("en-IN")}
                       </span>
                     </div>
-                  );
-                })}
-
-                {bookingData?.convenienceFee > 0 && (
-                  <div className="flex justify-between text-gray-600 pt-1">
-                    <span>Convenience Fee</span>
-                    <span className="font-semibold text-gray-800">
-                      ₹{bookingData?.convenienceFee}
-                    </span>
                   </div>
-                )}
-
-                {bookingData?.itemDiscount > 0 && (
-                  <div className="flex justify-between text-green-600 font-semibold">
-                    <span>Item Discount</span>
-                    <span>- ₹{bookingData?.itemDiscount}</span>
-                  </div>
-                )}
-
-                {bookingData?.couponDiscount > 0 && (
-                  <div className="flex justify-between text-green-600 font-semibold">
-                    <span>
-                      Coupon Discount{" "}
-                      {bookingData?.couponCode ? `(${bookingData.couponCode})` : ""}
-                    </span>
-                    <span>- ₹{bookingData?.couponDiscount}</span>
-                  </div>
-                )}
-
-                {/* Taxes (18% GST) line */}
-                <div className="flex justify-between items-center text-xs text-gray-500 pt-1">
-                  <span className="flex items-center gap-1">
-                    <span>Taxes (18% GST)</span>
-                    <span className="text-[10px] text-gray-400">Included</span>
-                  </span>
-                  <span className="font-semibold text-gray-800">
-                    ₹{bookingData?.gstAmount || Math.round((bookingData?.totalAmount || 200) * 0.18 / 1.18)} (Included)
-                  </span>
-                </div>
-
-                <div className="border-t border-gray-100 pt-3 flex justify-between items-baseline">
-                  <div>
-                    <span className="font-extrabold text-sm sm:text-base text-gray-900">
-                      Total Amount
-                    </span>
-                    <p className="text-[11px] text-green-700 font-medium mt-0.5">
-                      (Inclusive of all taxes &amp; GST)
-                    </p>
-                  </div>
-                  <span className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
-                    ₹{bookingData?.totalAmount?.toLocaleString("en-IN") || "200"}
-                  </span>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Green Savings Pill */}
               {(Number(bookingData?.savings || bookingData?.itemDiscount || 0) > 0) && (
@@ -1154,36 +1151,23 @@ function OrderConfirmationContent() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  Swal.fire({
-                    icon: "info",
-                    title: "TASpro Customer Support",
-                    html: `
-                      <div class="text-left text-sm space-y-2">
-                        <p><strong>Toll Free:</strong> 7447-0000-45</p>
-                        <p><strong>Email:</strong> support@tascompany.in</p>
-                        <p><strong>Hours:</strong> Mon - Sun (8:00 AM - 9:00 PM)</p>
-                      </div>
-                    `,
-                    confirmButtonColor: "#ff5500",
-                  });
-                }}
+              <Link
+                href="/contact-us"
                 className="px-3 py-1.5 rounded-xl border border-[#ff5500] text-[#ff5500] hover:bg-orange-50 text-xs font-bold transition-colors shrink-0 cursor-pointer"
               >
                 Contact Support
-              </button>
+              </Link>
             </div>
           </div>
         </div>
 
-        {/* ================= BOTTOM SECTION: You might be also interested in ================= */}
+        {/* ================= BOTTOM SECTION: Frequently Booked Services ================= */}
+        {recommendedServices.length > 0 && (
         <div className="mt-12 pt-8 border-t border-gray-200/80">
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight">
-                You might be also interested in
+                Frequently Booked Services
               </h2>
               {cityName && (
                 <p className="text-xs text-gray-500 font-medium mt-0.5">
@@ -1296,6 +1280,7 @@ function OrderConfirmationContent() {
             </div>
           )}
         </div>
+        )}
       </main>
 
       {/* Edit Address Modals */}

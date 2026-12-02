@@ -43,7 +43,7 @@ const WalletPage = () => {
                 </div>
                 <div>
                   <p className="text-orange-100 text-sm font-medium">Total Balance</p>
-                  <h2 className="text-3xl font-bold">₹2,450.00</h2>
+                  <h2 className="text-3xl font-bold">₹0.00</h2>
                 </div>
               </div>
               <div className="flex gap-4">

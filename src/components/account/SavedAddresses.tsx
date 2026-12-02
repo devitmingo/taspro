@@ -12,6 +12,7 @@ import {
   Phone,
   Navigation,
   Check,
+  Pencil,
 } from "lucide-react";
 import axios from "axios";
 import { API_BASE_URL } from "@/config/api";
@@ -26,6 +27,7 @@ export default function SavedAddresses({ setActiveView }: Props) {
   const [addresses, setAddresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<any | null>(null);
   const [defaultAddressId, setDefaultAddressId] = useState<number | string | null>(null);
 
   const fetchAddresses = async () => {
@@ -148,21 +150,35 @@ export default function SavedAddresses({ setActiveView }: Props) {
     };
 
     try {
-      await axios.post(`${API_BASE_URL}/customers/customer-addresses`, payload, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-      });
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      };
 
+      if (editingAddress?.id) {
+        await axios.put(
+          `${API_BASE_URL}/customers/customer-addresses/${editingAddress.id}`,
+          payload,
+          { headers }
+        );
+      } else {
+        await axios.post(`${API_BASE_URL}/customers/customer-addresses`, payload, {
+          headers,
+        });
+      }
+
+      const wasEditing = Boolean(editingAddress?.id);
       setIsAddModalOpen(false);
+      setEditingAddress(null);
       await fetchAddresses();
 
       Swal.fire({
         icon: "success",
-        title: "Address Saved",
-        text: "Your new address has been added successfully.",
+        title: wasEditing ? "Address Updated" : "Address Saved",
+        text: wasEditing
+          ? "Your address has been updated successfully."
+          : "Your new address has been added successfully.",
         confirmButtonColor: "#FF6A00",
       });
     } catch (err: any) {
@@ -407,9 +423,22 @@ export default function SavedAddresses({ setActiveView }: Props) {
                     )}
                     <button
                       type="button"
+                      onClick={() => {
+                        setEditingAddress(addr);
+                        setIsAddModalOpen(true);
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-[#FF6A00] hover:bg-orange-50 rounded-lg transition-colors cursor-pointer"
+                      title="Edit Address"
+                      aria-label="Edit Address"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleDelete(addr.id)}
                       className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                       title="Delete Address"
+                      aria-label="Delete Address"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -421,10 +450,14 @@ export default function SavedAddresses({ setActiveView }: Props) {
         </div>
       )}
 
-      {/* Add Address Modal */}
+      {/* Add / Edit Address Modal */}
       <AddNewAddressModal
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        initialData={editingAddress}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingAddress(null);
+        }}
         onSave={handleAddAddress}
       />
     </div>

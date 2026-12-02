@@ -2,11 +2,9 @@
 
 import ServiceSection from "@/components/ServiceSection";
 import FeatureSection from "@/components/FeatureSection";
-import ServicePromoSection from "@/components/ServicePromoSection";
 import MajorServices from "@/components/MajorServices";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import DownloadApp from "@/components/DownloadApp";
-import HomeStartupModal from "@/components/HomeStartupModal";
 import DynamicCategorySection from "@/components/DynamicCategorySection";
 import ServicesSection from "@/components/ServicesSection";
 import NoServiceModal from "@/components/NoServiceModal";
@@ -208,8 +206,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white relative">
-      <HomeStartupModal />
-
       <NoServiceModal
         isOpen={showNoServiceModal}
         onClose={() => setShowNoServiceModal(false)}
@@ -314,13 +310,15 @@ export default function Home() {
 
         <MajorServices data={dashboardData?.major_services || []} />
 
-        <ServicePromoSection />
-
         <WhyChooseUs data={dashboardData?.why_choose_us || []} />
         <DownloadApp />
         <ServiceReels data={dashboardData?.reels || []} />
         <div className="sm:block hidden">
-          <ServicesSection data={servicesApiData} dashboardData={dashboardData} />
+          <ServicesSection
+            data={servicesApiData}
+            dashboardData={dashboardData}
+            categories={categoriesData.length > 0 ? categoriesData : (dashboardData?.categories || [])}
+          />
         </div>
       </main>
     </div>

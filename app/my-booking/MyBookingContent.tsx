@@ -990,7 +990,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
     (user as any)?.profileImage ||
     null;
 
-  const displayList = (bookings && bookings.length > 0) ? bookings : (loading ? [] : DEFAULT_MOCK_BOOKINGS);
+  const displayList = bookings || [];
 
   const allCount = displayList.length;
   const pendingCount = displayList.filter((b: any) => {

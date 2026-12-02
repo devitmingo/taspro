@@ -13,6 +13,7 @@ interface ServiceIssueItem {
   icon_url?: string;
   image?: string;
   package_tag?: string;
+  final_price?: number | string;
   base_price?: number | string;
   strike_price?: number | string;
   price?: number | string;
@@ -22,6 +23,12 @@ interface ServiceIssueItem {
   reviews?: number | string;
   service_id?: number | string;
   service_category_id?: number | string;
+  service_sub_category_id?: number | string;
+  warranty_days?: number;
+  warranty_title?: string;
+  warranty_description?: string;
+  short_points?: string;
+  issue_descriptions?: any;
   service?: {
     id?: number | string;
     name?: string;
@@ -36,16 +43,24 @@ interface Props {
   title?: string;
   categoryId?: number | string;
   serviceId?: number | string;
+  serviceIds?: (string | number)[];
   currentSlug?: string;
   excludeIds?: (string | number)[];
+  cartItems?: any[];
+  onAddToCart?: (item: ServiceIssueItem) => void;
+  onDecreaseFromCart?: (item: ServiceIssueItem) => void;
 }
 
 export default function YouMayLikeServices({
   title = "You may like our other services",
   categoryId,
   serviceId,
+  serviceIds = [],
   currentSlug,
   excludeIds = [],
+  cartItems = [],
+  onAddToCart,
+  onDecreaseFromCart,
 }: Props) {
   const [items, setItems] = useState<ServiceIssueItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,10 +83,13 @@ export default function YouMayLikeServices({
         const isCartFrequentlyAdded = title.toLowerCase().includes("frequently");
 
         if (isCartFrequentlyAdded) {
-          // Fetch service-issues which have real prices, package tags, and add-on info
+          // Fetch service-issues for the selected service(s) in the cart
           let issuesUrl = `${API_BASE_URL}/service-issues?state_name=${encodeURIComponent(stateName)}&city_name=${encodeURIComponent(cityName)}`;
           if (categoryId) {
             issuesUrl += `&service_category_id=${encodeURIComponent(String(categoryId))}`;
+          }
+          if (serviceId) {
+            issuesUrl += `&service_id=${encodeURIComponent(String(serviceId))}`;
           }
 
           let res = await fetch(issuesUrl);
@@ -80,13 +98,35 @@ export default function YouMayLikeServices({
 
           // If city-specific returned empty, fallback to general service-issues
           if (!Array.isArray(data) || data.length === 0) {
-            const fallbackRes = await fetch(`${API_BASE_URL}/service-issues`);
+            let fallbackUrl = `${API_BASE_URL}/service-issues`;
+            const params: string[] = [];
+            if (categoryId) params.push(`service_category_id=${encodeURIComponent(String(categoryId))}`);
+            if (serviceId) params.push(`service_id=${encodeURIComponent(String(serviceId))}`);
+            if (params.length > 0) fallbackUrl += `?${params.join("&")}`;
+            const fallbackRes = await fetch(fallbackUrl);
             const fallbackJson = await fallbackRes.json();
             data = fallbackJson?.data || fallbackJson || [];
           }
 
+          const allowedServiceIds =
+            serviceIds && serviceIds.length > 0
+              ? serviceIds.map((id) => String(id).trim())
+              : serviceId
+              ? [String(serviceId).trim()]
+              : [];
+
           if (Array.isArray(data) && data.length > 0) {
-            let filtered = data.filter((item) => {
+            const filtered = data.filter((item) => {
+              if (allowedServiceIds.length > 0) {
+                const itemSvcId = String(item.service_id || item.service?.id || "").trim();
+                if (!allowedServiceIds.includes(itemSvcId)) {
+                  return false;
+                }
+              } else if (categoryId) {
+                if (String(item.service_category_id || "").trim() !== String(categoryId).trim()) {
+                  return false;
+                }
+              }
               if (excludeIds && excludeIds.length > 0) {
                 if (excludeIds.some((exId) => String(exId).trim() === String(item.id).trim())) {
                   return false;
@@ -95,12 +135,14 @@ export default function YouMayLikeServices({
               return true;
             });
 
-            if (filtered.length > 0) {
-              setItems(filtered.slice(0, 6));
-              setLoading(false);
-              return;
-            }
+            setItems(filtered.slice(0, 6));
+            setLoading(false);
+            return;
           }
+
+          setItems([]);
+          setLoading(false);
+          return;
         }
 
         // Helper to check if item is the current service being viewed
@@ -202,7 +244,7 @@ export default function YouMayLikeServices({
         window.removeEventListener("location-changed", handleLocChange);
       }
     };
-  }, [categoryId, serviceId, currentSlug, title, JSON.stringify(excludeIds)]);
+  }, [categoryId, serviceId, JSON.stringify(serviceIds), currentSlug, title, JSON.stringify(excludeIds)]);
 
   if (loading) {
     return (
@@ -241,7 +283,7 @@ export default function YouMayLikeServices({
             item.slug ||
             "ac-repair-appliances-repair-service";
 
-          const currentPrice = Number(item.base_price || item.price || 0);
+          const currentPrice = Number(item.final_price || item.base_price || item.price || 0);
           const strikePrice = Number(item.strike_price || item.originalPrice || 0);
 
           return (
@@ -304,11 +346,62 @@ export default function YouMayLikeServices({
                 </div>
 
                 {/* CTA Button */}
-                <Link href={`/service/${serviceSlug}?service_id=${item.service_id || item.service?.id || 1}`}>
-                  <button className="w-full py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-black text-[11px] rounded-xl shadow-2xs transition-all active:scale-95">
-                    Book Now
-                  </button>
-                </Link>
+                {onAddToCart ? (
+                  (() => {
+                    const matchedCart = cartItems.find(
+                      (c: any) =>
+                        String(c.id || c.service_issue_id || c.serviceIssueId) ===
+                        String(item.id)
+                    );
+                    const qty = Number(matchedCart?.quantity || 0);
+
+                    if (qty > 0) {
+                      return (
+                        <div className="w-full py-1.5 px-3 bg-white border border-orange-500 rounded-xl flex items-center justify-between shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onDecreaseFromCart
+                                ? onDecreaseFromCart(item)
+                                : undefined
+                            }
+                            className="w-7 h-6 flex items-center justify-center text-orange-600 font-black text-sm hover:bg-orange-50 rounded-lg transition-colors cursor-pointer"
+                            aria-label="Decrease quantity"
+                          >
+                            −
+                          </button>
+                          <span className="text-xs font-black text-gray-900">
+                            {qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onAddToCart(item)}
+                            className="w-7 h-6 flex items-center justify-center text-orange-600 font-black text-sm hover:bg-orange-50 rounded-lg transition-colors cursor-pointer"
+                            aria-label="Increase quantity"
+                          >
+                            +
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onAddToCart(item)}
+                        className="w-full py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-black text-[11px] rounded-xl shadow-2xs transition-all active:scale-95 cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    );
+                  })()
+                ) : (
+                  <Link href={`/service/${serviceSlug}?service_id=${item.service_id || item.service?.id || 1}`}>
+                    <button className="w-full py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-black text-[11px] rounded-xl shadow-2xs transition-all active:scale-95">
+                      Book Now
+                    </button>
+                  </Link>
+                )}
               </div>
             </div>
           );

@@ -18,12 +18,15 @@ const SERVICES = [
   { name: "Deep Cleaning", icon: "/bathroom.png" },
 ];
 
-export default function HomeStartupModal() {
+export default function HomeStartupModal({ canShow = true }: { canShow?: boolean }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    if (!canShow) {
+      return;
+    }
     if (typeof window !== "undefined" && window.location.search.includes("nomodal=1")) {
       return;
     }
@@ -39,7 +42,7 @@ export default function HomeStartupModal() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [canShow]);
 
   const close = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();

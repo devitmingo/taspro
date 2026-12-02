@@ -25,6 +25,7 @@ import {
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "@/config/api";
+import { RAZORPAY_LOGO } from "@/config/razorpayLogo";
 import { useAuth } from "@/context/AuthContext";
 import Swal from "sweetalert2";
 
@@ -156,6 +157,9 @@ export default function Payment({ setActiveView }: Props) {
         const upiList: UpiItem[] = [];
         const cardList: CardItem[] = [];
 
+        const primaryKey = typeof window !== "undefined" ? localStorage.getItem(`taspro_primary_method_${customerId}`) : null;
+        let foundPrimary = false;
+
         res.data.data.forEach((item: any) => {
           if (item.method_type === "upi") {
             const dateStr = item.created_at
@@ -165,14 +169,22 @@ export default function Payment({ setActiveView }: Props) {
                   year: "numeric",
                 })
               : "Recently";
+            const isPrim = primaryKey
+              ? primaryKey === `upi:${item.id}`
+              : (!foundPrimary && Boolean(item.is_primary));
+            if (isPrim) foundPrimary = true;
             upiList.push({
               id: item.id,
               vpa: item.identifier,
               nickname: item.holder_name || undefined,
               linkedDate: dateStr,
-              isPrimary: Boolean(item.is_primary),
+              isPrimary: isPrim,
             });
           } else if (item.method_type === "card") {
+            const isPrim = primaryKey
+              ? primaryKey === `card:${item.id}`
+              : (!foundPrimary && Boolean(item.is_primary));
+            if (isPrim) foundPrimary = true;
             cardList.push({
               id: item.id,
               cardholderName: item.holder_name || "Cardholder",
@@ -180,7 +192,7 @@ export default function Payment({ setActiveView }: Props) {
               last4: item.last4 || String(item.identifier).replace(/\D/g, "").slice(-4) || "0000",
               expiry: item.expiry || "MM/YY",
               network: (item.brand as any) || "Visa",
-              isPrimary: Boolean(item.is_primary),
+              isPrimary: isPrim,
             });
           }
         });
@@ -234,6 +246,7 @@ export default function Payment({ setActiveView }: Props) {
       });
 
       if (res.data?.status && Array.isArray(res.data.data)) {
+        const primaryKey = typeof window !== "undefined" ? localStorage.getItem(`taspro_primary_method_${customerId}`) : null;
         const fetched: BankItem[] = res.data.data.map((item: any) => ({
           id: item.id,
           bankName: item.bank_name || "Bank Account",
@@ -241,7 +254,7 @@ export default function Payment({ setActiveView }: Props) {
           accountNumber: item.account_number,
           last4: String(item.account_number).slice(-4),
           ifsc: item.iban_number || "",
-          isPrimary: item.is_active === 1,
+          isPrimary: primaryKey === `bank:${item.id}`,
         }));
         setBanks(fetched);
         localStorage.setItem(`taspro_banks_${customerId}`, JSON.stringify(fetched));
@@ -273,8 +286,108 @@ export default function Payment({ setActiveView }: Props) {
     });
   }, [fetchPaymentMethods, fetchBankAccounts]);
 
+  // Razorpay ₹1 verification helper for adding new payment methods
+  const verifyWithRazorpay = async (
+    methodHint: "upi" | "card" | "netbanking",
+    label: string
+  ): Promise<boolean> => {
+    const loadSdk = () =>
+      new Promise<boolean>((resolve) => {
+        if (typeof window !== "undefined" && (window as any).Razorpay) {
+          resolve(true);
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.body.appendChild(script);
+      });
+
+    const sdkReady = await loadSdk();
+    if (!sdkReady || !(window as any).Razorpay) {
+      Swal.fire({
+        icon: "error",
+        title: "Payment Gateway Unavailable",
+        text: "Unable to load Razorpay verification. Please try again.",
+        confirmButtonColor: "#FF6A00",
+      });
+      return false;
+    }
+
+    let orderId: string | undefined;
+    let razorKey =
+      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+      process.env.NEXT_PUBLIC_KEY_ID ||
+      "rzp_test_TvL5gF2aAKznOU";
+
+    try {
+      const orderRes = await axios.post("/api/razorpay/create-order", {
+        amount: 100, // ₹1 verification
+        currency: "INR",
+        receipt: `verify_${Date.now()}`,
+      });
+      if (orderRes.data?.id) {
+        orderId = orderRes.data.id;
+      }
+      if (orderRes.data?.key) {
+        razorKey = orderRes.data.key;
+      }
+    } catch (e) {
+      // Proceed with direct Razorpay checkout if order endpoint is unavailable
+    }
+
+    return new Promise<boolean>((resolve) => {
+      const options: any = {
+        key: razorKey,
+        amount: 100,
+        currency: "INR",
+        name: "TASpro Company",
+        image: RAZORPAY_LOGO,
+        description: `₹1 Verification for ${label}`,
+        ...(orderId ? { order_id: orderId } : {}),
+        prefill: {
+          name: user?.firstName || (user as any)?.name || "Customer",
+          contact: user?.phone ? String(user.phone).replace(/\D/g, "").slice(-10) : "",
+          email: (user as any)?.email || "",
+          method: methodHint,
+        },
+        theme: {
+          color: "#ffffff",
+          backdrop_color: "rgba(0, 0, 0, 0.65)",
+        },
+        modal: {
+          ondismiss: () => resolve(false),
+        },
+        handler: (response: any) => {
+          resolve(Boolean(response?.razorpay_payment_id));
+        },
+      };
+
+      try {
+        const rzp = new (window as any).Razorpay(options);
+        rzp.on("payment.failed", () => resolve(false));
+        rzp.open();
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  };
+
+  // Global Single-Primary Helper
+  const setGlobalPrimary = (kind: "upi" | "card" | "bank", id: string | number) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`taspro_primary_method_${customerId}`, `${kind}:${id}`);
+    }
+    setUpis((prev) => prev.map((item) => ({ ...item, isPrimary: kind === "upi" && item.id === id })));
+    setCards((prev) => prev.map((item) => ({ ...item, isPrimary: kind === "card" && item.id === id })));
+    setBanks((prev) => prev.map((item) => ({ ...item, isPrimary: kind === "bank" && item.id === id })));
+  };
+
   // Set Primary Handlers
   const handleSetPrimaryUpi = async (id: string | number) => {
+    setGlobalPrimary("upi", id);
     try {
       const token = localStorage.getItem("token");
       if (token && typeof id === "number") {
@@ -285,15 +398,10 @@ export default function Payment({ setActiveView }: Props) {
         );
       }
     } catch (e) {}
-    setUpis((prev) =>
-      prev.map((item) => ({
-        ...item,
-        isPrimary: item.id === id,
-      }))
-    );
   };
 
   const handleSetPrimaryCard = async (id: string | number) => {
+    setGlobalPrimary("card", id);
     try {
       const token = localStorage.getItem("token");
       if (token && typeof id === "number") {
@@ -304,15 +412,10 @@ export default function Payment({ setActiveView }: Props) {
         );
       }
     } catch (e) {}
-    setCards((prev) =>
-      prev.map((item) => ({
-        ...item,
-        isPrimary: item.id === id,
-      }))
-    );
   };
 
   const handleSetPrimaryBank = async (id: string | number) => {
+    setGlobalPrimary("bank", id);
     try {
       const token = localStorage.getItem("token");
       if (token && typeof id === "number") {
@@ -323,12 +426,6 @@ export default function Payment({ setActiveView }: Props) {
         );
       }
     } catch (e) {}
-    setBanks((prev) =>
-      prev.map((item) => ({
-        ...item,
-        isPrimary: item.id === id,
-      }))
-    );
   };
 
   // Delete UPI
@@ -509,9 +606,13 @@ export default function Payment({ setActiveView }: Props) {
                     <span className="font-bold text-gray-900 text-sm sm:text-base">
                       Registered Mobile UPI
                     </span>
-                    <span className="text-[10px] font-bold text-[#FF6A00] bg-[#FFF0E6] border border-orange-200 px-2 py-0.5 rounded uppercase tracking-wider">
-                      PRIMARY
-                    </span>
+                    {!upis.some((u) => u.isPrimary) &&
+                      !cards.some((c) => c.isPrimary) &&
+                      !banks.some((b) => b.isPrimary) && (
+                        <span className="text-[10px] font-bold text-[#FF6A00] bg-[#FFF0E6] border border-orange-200 px-2 py-0.5 rounded uppercase tracking-wider">
+                          PRIMARY
+                        </span>
+                      )}
                   </div>
                   <p className="text-sm sm:text-base font-bold text-gray-800 font-mono mt-0.5 truncate">
                     {user?.phone ? `${String(user.phone).replace(/\D/g, "").slice(-10)}@upi` : "9644430161@upi"}
@@ -979,6 +1080,18 @@ export default function Payment({ setActiveView }: Props) {
             setEditingCard(null);
           }}
           onSave={async (newCard) => {
+            if (!editingCard) {
+              const verified = await verifyWithRazorpay("card", `Card •••• ${newCard.last4}`);
+              if (!verified) {
+                Swal.fire({
+                  icon: "info",
+                  title: "Verification Required",
+                  text: "Card could not be saved because ₹1 Razorpay verification was not completed.",
+                  confirmButtonColor: "#FF6A00",
+                });
+                return;
+              }
+            }
             try {
               const token = localStorage.getItem("token");
               if (token) {
@@ -1058,6 +1171,18 @@ export default function Payment({ setActiveView }: Props) {
             setEditingUpi(null);
           }}
           onSave={async (newUpi) => {
+            if (!editingUpi) {
+              const verified = await verifyWithRazorpay("upi", `UPI (${newUpi.vpa})`);
+              if (!verified) {
+                Swal.fire({
+                  icon: "info",
+                  title: "Verification Required",
+                  text: "UPI ID could not be saved because ₹1 Razorpay verification was not completed.",
+                  confirmButtonColor: "#FF6A00",
+                });
+                return;
+              }
+            }
             try {
               const token = localStorage.getItem("token");
               if (token) {
@@ -1133,6 +1258,18 @@ export default function Payment({ setActiveView }: Props) {
             setEditingBank(null);
           }}
           onSave={async (newBank) => {
+            if (!editingBank) {
+              const verified = await verifyWithRazorpay("netbanking", `Bank (${newBank.bankName})`);
+              if (!verified) {
+                Swal.fire({
+                  icon: "info",
+                  title: "Verification Required",
+                  text: "Bank account could not be saved because ₹1 Razorpay verification was not completed.",
+                  confirmButtonColor: "#FF6A00",
+                });
+                return;
+              }
+            }
             try {
               const token = localStorage.getItem("token");
               if (token) {

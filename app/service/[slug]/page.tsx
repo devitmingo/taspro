@@ -126,6 +126,36 @@ const ACRepairLayout = () => {
   const [showModal, setShowModal] = useState(false);
   const [showAllReviewsModal, setShowAllReviewsModal] = useState(false);
   const [showCoupons, setShowCoupons] = useState(false);
+  const [coupons, setCoupons] = useState<any[]>([]);
+  const [couponsLoading, setCouponsLoading] = useState(true);
+  const [copiedCouponCode, setCopiedCouponCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadCoupons = async () => {
+      try {
+        setCouponsLoading(true);
+        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        const hasToken = token && token !== "null" && token !== "undefined";
+        const url = hasToken ? `${API_BASE_URL}/customers/coupons` : `${API_BASE_URL}/coupons`;
+        const headers: Record<string, string> = { Accept: "application/json" };
+        if (hasToken) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+        const res = await fetch(url, { headers });
+        const json = await res.json();
+        if (json?.status && Array.isArray(json.data)) {
+          setCoupons(json.data);
+        } else {
+          setCoupons([]);
+        }
+      } catch (err) {
+        setCoupons([]);
+      } finally {
+        setCouponsLoading(false);
+      }
+    };
+    loadCoupons();
+  }, []);
   const [showWarrantyModal, setShowWarrantyModal] = useState(false);
   const [showCapacityModal, setShowCapacityModal] = useState(false);
   const [showAMCModal, setShowAMCModal] = useState(false);
@@ -1836,7 +1866,25 @@ const ACRepairLayout = () => {
                         Coupons & Offer
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-300">
-                        Save upto 15% on every booking
+                        {(() => {
+                          if (couponsLoading) return "Checking available offers...";
+                          if (coupons.length === 0) return "No active offers right now";
+                          const maxPercent = Math.max(
+                            0,
+                            ...coupons
+                              .filter((c) => c.discount_type === "PERCENTAGE")
+                              .map((c) => Number(c.discount_percent || 0))
+                          );
+                          const maxFlat = Math.max(
+                            0,
+                            ...coupons
+                              .filter((c) => c.discount_type === "FLAT")
+                              .map((c) => Number(c.discount_amt || 0))
+                          );
+                          if (maxPercent > 0) return `Save up to ${maxPercent}% on your booking`;
+                          if (maxFlat > 0) return `Save up to ₹${maxFlat} on your booking`;
+                          return `${coupons.length} offer${coupons.length > 1 ? "s" : ""} available`;
+                        })()}
                       </p>
                     </div>
                   </div>
@@ -1848,24 +1896,54 @@ const ACRepairLayout = () => {
                 </button>
 
                 {showCoupons && (
-                  <div className="mt-8 space-y-4">
-                    {[
-                      ["Assured Cashback on Paytm", "Flat ₹30 Cashback"],
-                      ["Assured Cashback on CRED", "Get cashback of ₹10"],
-                      ["15% off on Kotak Debit Cards", "15% off up to ₹250"],
-                    ].map(([title, text]) => (
-                      <div key={title} className="flex items-start gap-3">
-                        <div className="w-6 h-6 flex items-center justify-center rounded-full bg-orange-500 text-white text-xs">
-                          %
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-800">
-                            {title}
-                          </p>
-                          <p className="text-xs text-gray-500">{text}</p>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="mt-6 space-y-4">
+                    {coupons.length === 0 ? (
+                      <p className="text-xs text-gray-500 text-center py-2">
+                        No coupons available for your account right now.
+                      </p>
+                    ) : (
+                      coupons.map((coupon) => {
+                        const discountText =
+                          coupon.discount_type === "PERCENTAGE"
+                            ? `${coupon.discount_percent}% off${Number(coupon.max_discount_amt) > 0 ? ` up to ₹${coupon.max_discount_amt}` : ""}`
+                            : `Flat ₹${coupon.discount_amt} off`;
+                        const minOrderText =
+                          Number(coupon.minimum_order_amt) > 0
+                            ? ` • Min order ₹${coupon.minimum_order_amt}`
+                            : "";
+                        const subtitle = coupon.description
+                          ? `${coupon.description}${minOrderText}`
+                          : `${discountText}${minOrderText}`;
+
+                        return (
+                          <div key={coupon.id || coupon.code} className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                              <div className="w-6 h-6 shrink-0 flex items-center justify-center rounded-full bg-orange-500 text-white text-xs mt-0.5">
+                                %
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-gray-800">
+                                  {coupon.title || coupon.code}
+                                </p>
+                                <p className="text-xs text-gray-500">{subtitle}</p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(coupon.code);
+                                setCopiedCouponCode(coupon.code);
+                                setTimeout(() => setCopiedCouponCode(null), 1500);
+                              }}
+                              className="shrink-0 px-2 py-0.5 text-[11px] font-semibold rounded border border-dashed border-orange-400 text-orange-600 bg-orange-50 hover:bg-orange-100 transition-colors"
+                              title="Copy coupon code"
+                            >
+                              {copiedCouponCode === coupon.code ? "Copied!" : coupon.code}
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 )}
               </div>

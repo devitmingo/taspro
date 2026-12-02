@@ -151,8 +151,8 @@ export const SelectDateTimeModal: React.FC<SelectDateTimeModalProps> = ({
           params: {
             service_id: serviceId,
             date: selectedDate || formatDate(new Date()),
-            state_name: locationData.state_name || "Chhattisgarh",
-            city_name: locationData.city_name || "Raipur",
+            state_name: locationData.state_name || locationData.state || "Chhattisgarh",
+            city_name: locationData.city_name || locationData.city || "Raipur",
           },
           headers: {
             Accept: "application/json",
@@ -160,10 +160,21 @@ export const SelectDateTimeModal: React.FC<SelectDateTimeModalProps> = ({
         });
 
         const fetched = res.data?.data;
-        if (Array.isArray(fetched) && fetched.length > 0) {
+        if (Array.isArray(fetched)) {
           setTimeSlots(fetched);
+          if (selectedTime) {
+            const matched = fetched.find((s: any) => s.slot_time === selectedTime);
+            const stillAvailable =
+              matched &&
+              (matched.is_available !== undefined
+                ? Boolean(matched.is_available)
+                : Number(matched.available_seats ?? 1) > 0 && !matched.is_past);
+            if (!stillAvailable) {
+              setSelectedTime("");
+            }
+          }
         } else {
-          setTimeSlots(DEFAULT_SLOTS);
+          setTimeSlots([]);
         }
       } catch (err: any) {
         console.error("Error fetching slots:", err);
@@ -387,28 +398,44 @@ export const SelectDateTimeModal: React.FC<SelectDateTimeModalProps> = ({
                 }`}
               >
                 {timeSlots.map((slot: any) => {
-                  const isSelected = selectedTime === slot.slot_time;
+                  const isAvailable =
+                    slot.is_available !== undefined
+                      ? Boolean(slot.is_available)
+                      : Number(slot.available_seats ?? 1) > 0 && !slot.is_past;
+                  const isSelected = isAvailable && selectedTime === slot.slot_time;
                   return (
                     <button
                       key={slot.id}
                       type="button"
+                      disabled={!isAvailable}
                       onClick={() => {
+                        if (!isAvailable) return;
                         setSelectedTime(slot.slot_time);
                         setError(null);
                         localStorage.setItem("selectedSlotId", String(slot.id));
                       }}
-                      className={`flex items-center justify-center py-2.5 px-2 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                        isSelected
-                          ? "border-orange-500 ring-1 ring-orange-500 bg-[#FFF9F5] text-orange-600 font-bold shadow-2xs"
-                          : "border-gray-200 bg-white text-gray-800 hover:border-orange-200 hover:bg-orange-50/20"
+                      title={!isAvailable ? (slot.unavailable_reason || "Slot unavailable") : undefined}
+                      className={`flex flex-col items-center justify-center py-2.5 px-2 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-semibold transition-all ${
+                        !isAvailable
+                          ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-70"
+                          : isSelected
+                          ? "border-orange-500 ring-1 ring-orange-500 bg-[#FFF9F5] text-orange-600 font-bold shadow-2xs cursor-pointer"
+                          : "border-gray-200 bg-white text-gray-800 hover:border-orange-200 hover:bg-orange-50/20 cursor-pointer"
                       }`}
                     >
-                      {isSelected && (
-                        <span className="w-4 h-4 rounded-full bg-orange-500 flex items-center justify-center text-white mr-1.5 shrink-0">
-                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      <span className="flex items-center justify-center">
+                        {isSelected && (
+                          <span className="w-4 h-4 rounded-full bg-orange-500 flex items-center justify-center text-white mr-1.5 shrink-0">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                        <span className={!isAvailable ? "line-through" : ""}>{slot.slot_time}</span>
+                      </span>
+                      {!isAvailable && (
+                        <span className="text-[9px] font-medium text-gray-400 mt-0.5 leading-none">
+                          {slot.unavailable_reason || "Unavailable"}
                         </span>
                       )}
-                      <span>{slot.slot_time}</span>
                     </button>
                   );
                 })}
