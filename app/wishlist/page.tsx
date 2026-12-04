@@ -395,7 +395,7 @@ export default function WishlistPage() {
             return (
               <div
                 key={wishId || item.id || item.title}
-                className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/80 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                className="relative sm:static bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/80 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex gap-4 sm:gap-5">
@@ -449,20 +449,20 @@ export default function WishlistPage() {
                     {/* Right Column: Badges, Title, Rating, Duration, Price */}
                     <div className="flex-1 min-w-0">
                       {/* Top badges: Warranty on left, Package Tag & Heart on right */}
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between sm:gap-2 pr-8 sm:pr-0">
                         <span
                           onClick={() => {
                             setSelectedWarrantyService(item);
                             setShowWarrantyModal(true);
                           }}
-                          className="cursor-pointer text-[11px] sm:text-xs bg-orange-100 text-orange-600 px-2.5 py-0.5 rounded-md font-medium hover:bg-orange-200 transition-colors"
+                          className="cursor-pointer inline-block text-[10px] sm:text-xs bg-orange-100 text-orange-600 px-2 sm:px-2.5 py-0.5 rounded-md font-medium whitespace-nowrap hover:bg-orange-200 transition-colors"
                         >
                           {item.warrantyDays || item.warranty_days || 30} Days Warranty
                         </span>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center sm:gap-2">
                           {item.packageTag && (
-                            <span className="text-[11px] bg-green-100 text-green-700 font-semibold px-2.5 py-0.5 rounded-full border border-green-200">
+                            <span className="mt-1 sm:mt-0 inline-block text-[10px] sm:text-[11px] bg-green-100 text-green-700 font-semibold px-2 sm:px-2.5 py-0.5 rounded-full border border-green-200 whitespace-nowrap">
                               {item.packageTag}
                             </span>
                           )}
@@ -473,7 +473,7 @@ export default function WishlistPage() {
                               e.stopPropagation();
                               toggleWishlist(item);
                             }}
-                            className="flex-shrink-0 cursor-pointer p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-0 active:scale-90 transition-all select-none"
+                            className="absolute top-3 right-3 sm:static flex-shrink-0 cursor-pointer p-1 sm:p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-0 active:scale-90 transition-all select-none"
                             title="Remove from Wishlist"
                           >
                             <Heart className="w-5 h-5 text-red-500 fill-red-500 pointer-events-none" />

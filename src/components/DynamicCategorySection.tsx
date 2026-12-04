@@ -89,7 +89,7 @@ export default function DynamicCategorySection({
     <section className="pt-6 pb-2 bg-white dark:bg-gray-900">
       <LayoutContainer>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-gray-200">
+          <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-gray-200">
             {title}
           </h2>
 
@@ -153,7 +153,8 @@ export default function DynamicCategorySection({
                       alt={item.name || item.title}
                       width={160}
                       height={160}
-                      className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                      sizes="(max-width: 640px) 45vw, 180px"
+                      className="w-auto h-auto max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
                   <span className="mt-2 text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-200 group-hover:text-orange-600 transition-colors truncate max-w-full">

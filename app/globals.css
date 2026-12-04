@@ -188,6 +188,49 @@
   font-size: 1.1rem !important;
 }
 
+@media (max-width: 639px) {
+  .ck-content,
+  .service-rich-text {
+    font-size: 0.75rem !important;
+    line-height: 1.55 !important;
+  }
+
+  .ck-content h1,
+  .service-rich-text h1 {
+    font-size: 1rem !important;
+  }
+
+  .ck-content h2,
+  .service-rich-text h2 {
+    font-size: 0.9375rem !important;
+  }
+
+  .ck-content h3,
+  .service-rich-text h3 {
+    font-size: 0.875rem !important;
+  }
+
+  .ck-content h4,
+  .service-rich-text h4 {
+    font-size: 0.8125rem !important;
+  }
+
+  .ck-content p,
+  .service-rich-text p,
+  .ck-content li,
+  .service-rich-text li {
+    font-size: 0.75rem !important;
+    line-height: 1.55 !important;
+  }
+
+  .ck-content ul,
+  .service-rich-text ul,
+  .ck-content ol,
+  .service-rich-text ol {
+    padding-left: 1.15rem !important;
+  }
+}
+
 .ck-content p,
 .service-rich-text p {
   margin-top: 0.625rem !important;
@@ -300,4 +343,30 @@
 .service-rich-text th {
   background-color: #f9fafb !important;
   font-weight: 600 !important;
+}
+
+@media (min-width: 640px) {
+  .modal-scrollable {
+    scrollbar-width: thin;
+    scrollbar-color: #ff5500 #f1f5f9;
+  }
+
+  .modal-scrollable::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .modal-scrollable::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 9999px;
+  }
+
+  .modal-scrollable::-webkit-scrollbar-thumb {
+    background: #ff5500;
+    border-radius: 9999px;
+  }
+
+  .modal-scrollable::-webkit-scrollbar-thumb:hover {
+    background: #e64d00;
+  }
 }

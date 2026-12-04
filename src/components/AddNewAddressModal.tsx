@@ -269,11 +269,8 @@ const AddNewAddressModal = ({
         </button>
 
         <div
-          className="max-h-[80vh] overflow-y-auto pr-1"
-          style={{
-            scrollbarWidth: "none",
-            msOverflowStyle: "none",
-          }}
+          tabIndex={0}
+          className="max-h-[80vh] overflow-y-auto pr-2 modal-scrollable focus:outline-none"
         >
           <h2 className="text-2xl font-extrabold text-center text-gray-900 mb-1">
             {initialData ? "Edit Address" : "Add New Address"}

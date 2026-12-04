@@ -88,7 +88,7 @@ export default function RateCardModal({ isOpen, onClose }: RateCardModalProps) {
       />
       
       {/* Modal */}
-      <div className="relative bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+      <div className="relative bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
           <h2 className="text-2xl font-bold text-gray-900">Rate Card</h2>
@@ -108,7 +108,7 @@ export default function RateCardModal({ isOpen, onClose }: RateCardModalProps) {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
+        <div className="overflow-auto flex-1 modal-scrollable">
           <div className="px-6 py-4">
             <table className="w-full">
               <thead>

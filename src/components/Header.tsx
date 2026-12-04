@@ -25,11 +25,12 @@ import {
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
+import dynamic from "next/dynamic";
 import { API_BASE_URL, API_HOST_URL, getImageUrl, GOOGLE_MAPS_API_KEY } from "@/config/api";
 import { SERVICES_DATA } from "@/data/services";
-import AuthModal from "./AuthModal";
 import { useBooking } from "@/context/BookingContext";
-import Swal from "sweetalert2";
+
+const AuthModal = dynamic(() => import("./AuthModal"), { ssr: false });
 
 const getRouteSlug = (nameOrSlug: string, id?: any) => {
   if (!nameOrSlug) return "ac-repair";
@@ -275,8 +276,18 @@ const Header = () => {
         if (location.isManual) return;
       } catch (e) { }
     }
-    // Default current location city should come from google API
-    detectCurrentLocation(true);
+
+    // Only auto-detect silently if user has already granted geolocation permission; never trigger unprompted popup on page load
+    if (typeof navigator !== "undefined" && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "geolocation" })
+        .then((perm) => {
+          if (perm.state === "granted") {
+            detectCurrentLocation(false);
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
@@ -297,9 +308,14 @@ const Header = () => {
     };
   }, []);
 
-  // Fetch Master States & Master Cities ONLY directly from API endpoints
-  useEffect(() => {
-    const fetchMasterCities = async () => {
+  const citiesLoadedRef = useRef(false);
+  const citiesFetchPromiseRef = useRef<Promise<void> | null>(null);
+
+  const ensureMasterCitiesLoaded = async () => {
+    if (citiesLoadedRef.current) return;
+    if (citiesFetchPromiseRef.current) return citiesFetchPromiseRef.current;
+
+    citiesFetchPromiseRef.current = (async () => {
       try {
         const [statesRes, citiesRes] = await Promise.all([
           axios.get(`${API_BASE_URL}/states`),
@@ -312,8 +328,6 @@ const Header = () => {
         setMasterStateList(statesData);
 
         const cityList: any[] = [];
-
-        // 1. Add Master Cities from API
         if (Array.isArray(citiesData) && citiesData.length > 0) {
           citiesData.forEach((c: any) => {
             if (!cityList.some((existing) => existing.name.toLowerCase() === c.name.toLowerCase())) {
@@ -327,28 +341,6 @@ const Header = () => {
           });
         }
 
-        // 2. Fetch cities for each active state to gather all available master cities
-        for (const st of statesData) {
-          try {
-            const res = await axios.get(`${API_BASE_URL}/cities`, {
-              params: { state_id: st.id },
-            });
-            if (res.data?.data && Array.isArray(res.data.data)) {
-              res.data.data.forEach((c: any) => {
-                if (!cityList.some((existing) => existing.name.toLowerCase() === c.name.toLowerCase())) {
-                  cityList.push({
-                    id: c.id,
-                    name: c.name,
-                    state: st.name,
-                    state_id: st.id,
-                  });
-                }
-              });
-            }
-          } catch (err) { }
-        }
-
-        // 3. Clean default Cities fallback
         if (cityList.length === 0) {
           cityList.push(
             { id: 1, name: "Raipur", state: "Chhattisgarh", state_id: 1 },
@@ -361,8 +353,8 @@ const Header = () => {
         }
 
         setDynamicCities(cityList);
+        citiesLoadedRef.current = true;
 
-        // Sanitize current city if it was accidentally saved as "Mowa" or another non-city area
         const currentSaved = localStorage.getItem("selected_location");
         if (currentSaved) {
           try {
@@ -381,10 +373,26 @@ const Header = () => {
         }
       } catch (e) {
         console.log("Error fetching master cities:", e);
+      } finally {
+        citiesFetchPromiseRef.current = null;
       }
-    };
+    })();
 
-    fetchMasterCities();
+    return citiesFetchPromiseRef.current;
+  };
+
+  // Defer city/state dropdown fetch cleanly until dropdown opens or browser becomes idle
+  useEffect(() => {
+    if (isLocationOpen) {
+      ensureMasterCitiesLoaded();
+    }
+  }, [isLocationOpen]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      ensureMasterCitiesLoaded();
+    }, 2500);
+    return () => clearTimeout(timer);
   }, []);
 
   // Click outside listener for location dropdown & search dropdown
@@ -411,36 +419,47 @@ const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Populate searchable services dynamically based on city and state
+  const searchLoadedKeyRef = useRef<string>("");
+
+  // Seed search locally on mount, and only call /services API when user opens/uses search
   useEffect(() => {
-    const fetchAllSearchServices = async () => {
-      const allItems: any[] = [];
-
-      // 1. Add local SERVICES_DATA
-      SERVICES_DATA.forEach((s) => {
-        allItems.push({
-          id: s.id,
-          name: s.name,
-          category: s.category || "Service",
-          slug: s.slug,
-        });
-        if (s.types) {
-          s.types.forEach((t) => {
-            if (t.subServices) {
-              t.subServices.forEach((sub) => {
-                allItems.push({
-                  id: sub.id,
-                  name: sub.name,
-                  category: s.name,
-                  slug: s.slug,
-                });
-              });
-            }
-          });
-        }
+    const baseItems: any[] = [];
+    SERVICES_DATA.forEach((s) => {
+      baseItems.push({
+        id: s.id,
+        name: s.name,
+        category: s.category || "Service",
+        slug: s.slug,
       });
+      if (s.types) {
+        s.types.forEach((t) => {
+          if (t.subServices) {
+            t.subServices.forEach((sub) => {
+              baseItems.push({
+                id: sub.id,
+                name: sub.name,
+                category: s.name,
+                slug: s.slug,
+              });
+            });
+          }
+        });
+      }
+    });
 
-      // 2. Fetch dynamic API services city-wise
+    const locKey = `${currentState}|${currentCity}`;
+    if (!isSearchOpen && searchQuery.trim() === "") {
+      if (searchServices.length === 0) {
+        setSearchServices(baseItems);
+      }
+      return;
+    }
+
+    if (searchLoadedKeyRef.current === locKey) return;
+
+    const fetchAllSearchServices = async () => {
+      const allItems: any[] = [...baseItems];
+
       try {
         const res = await axios.get(`${API_BASE_URL}/services`, {
           params: { state_name: currentState, city_name: currentCity },
@@ -465,11 +484,11 @@ const Header = () => {
             }
           });
         }
+        searchLoadedKeyRef.current = locKey;
       } catch (e) {
         console.log("Header API search services fetch error:", e);
       }
 
-      // Deduplicate items by lowercased name
       const uniqueMap = new Map();
       allItems.forEach((item) => {
         if (!uniqueMap.has(item.name.toLowerCase())) {
@@ -481,7 +500,7 @@ const Header = () => {
     };
 
     fetchAllSearchServices();
-  }, [currentCity, currentState]);
+  }, [currentCity, currentState, isSearchOpen, searchQuery]);
 
   const filteredResults =
     searchQuery.trim() === ""
@@ -602,6 +621,7 @@ const Header = () => {
     const hasItems = (parsedCart && parsedCart.length > 0) || (cartItems && cartItems.length > 0);
 
     if (hasItems && currentCity !== cityObj.name) {
+      const { default: Swal } = await import("sweetalert2");
       const result = await Swal.fire({
         icon: "warning",
         title: "Change Location?",
@@ -786,7 +806,7 @@ const Header = () => {
                 className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-700 hover:text-orange-500 hover:border-orange-300 relative transition-all shadow-2xs"
                 title="Notifications"
               >
-                <Bell className="w-4 h-4 fill-gray-700" />
+                <Bell className="w-4 h-4" />
                 {notificationCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] min-w-[15px] h-[15px] px-0.5 rounded-full flex items-center justify-center font-bold shadow-2xs">
                     {notificationCount > 99 ? "99+" : notificationCount}
@@ -1247,10 +1267,12 @@ const Header = () => {
         </div>
       </div>
 
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
+      {isAuthModalOpen && (
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+        />
+      )}
     </header>
   );
 };

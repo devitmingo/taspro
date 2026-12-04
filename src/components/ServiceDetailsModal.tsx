@@ -34,15 +34,8 @@ export default function ServiceDetailsModal({
   service,
   onAdd,
 }: Props) {
-  if (!isOpen || !service) return null;
-
   const { cartItems, removeFromCart } = useBooking();
 
-  const cartItem = cartItems.find(
-    (item) => Number(item.id) === Number(service.id)
-  );
-
-  const quantity = cartItem?.quantity || 0;
   const [showWarranty, setShowWarranty] = useState(false);
   const [showRateCard, setShowRateCard] = useState(false);
 
@@ -50,6 +43,14 @@ export default function ServiceDetailsModal({
   const [inclusionsOpen, setInclusionsOpen] = useState(true);
   const [exclusionsOpen, setExclusionsOpen] = useState(true);
   const [reviewsOpen, setReviewsOpen] = useState(true);
+
+  if (!isOpen || !service) return null;
+
+  const cartItem = cartItems.find(
+    (item) => Number(item.id) === Number(service.id)
+  );
+
+  const quantity = cartItem?.quantity || 0;
 
   const updateQuantity = (type: "increase" | "decrease") => {
     if (type === "increase") {
@@ -259,13 +260,13 @@ export default function ServiceDetailsModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-[110] p-2 sm:p-4 animate-in fade-in duration-200">
-        <div className="bg-white w-full max-w-md sm:max-w-lg rounded-3xl relative shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-gray-100">
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-[110] p-3 sm:p-4 animate-in fade-in duration-200">
+        <div className="bg-white w-full max-w-md sm:max-w-lg rounded-2xl sm:rounded-3xl relative shadow-2xl overflow-hidden flex flex-col max-h-[88vh] sm:max-h-[92vh] border border-gray-100">
           
           {/* Top Right Close Button */}
           <button
             onClick={onClose}
-            className="absolute top-3.5 right-3.5 w-8 h-8 bg-orange-500 hover:bg-orange-600 text-white rounded-full flex items-center justify-center shadow-md z-30 transition-transform active:scale-95 cursor-pointer"
+            className="absolute top-3 right-3 sm:top-3.5 sm:right-4 w-7 h-7 sm:w-8 sm:h-8 bg-orange-500 hover:bg-orange-600 text-white rounded-full flex items-center justify-center shadow-md z-30 transition-transform active:scale-95 cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
@@ -273,18 +274,18 @@ export default function ServiceDetailsModal({
 
           {/* Scrollable Container */}
           <div
-            className="overflow-y-auto flex-1 p-0 scrollbar-none"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+            tabIndex={0}
+            className="overflow-y-auto overflow-x-hidden flex-1 p-0 modal-scrollable focus:outline-none"
           >
             {/* 1️⃣ Hero Service Image (Replaced slider) */}
-            <div className="relative bg-gradient-to-b from-orange-50/40 via-slate-50/50 to-white pt-6 pb-4 px-4 text-center select-none overflow-hidden flex flex-col items-center justify-center">
+            <div className="relative bg-gradient-to-b from-orange-50/40 via-slate-50/50 to-white pt-5 pb-3 sm:pt-6 sm:pb-4 px-4 text-center select-none overflow-hidden flex flex-col items-center justify-center">
               {/* Category Badge */}
-              <div className="inline-block bg-orange-500 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs mb-3 tracking-wide">
+              <div className="inline-block bg-orange-500 text-white text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3 py-0.5 rounded-full shadow-xs mb-2.5 sm:mb-3 tracking-wide max-w-[calc(100%-3rem)] sm:max-w-none truncate">
                 {categoryBadge}
               </div>
 
               {/* Service Hero Image */}
-              <div className="w-full max-w-[280px] h-36 sm:h-44 relative flex items-center justify-center py-1">
+              <div className="w-full max-w-[240px] sm:max-w-[280px] h-32 sm:h-44 relative flex items-center justify-center py-1">
                 {imageSrc ? (
                   <img
                     src={getImageUrl(imageSrc, "/tas.logo.png")}
@@ -308,36 +309,36 @@ export default function ServiceDetailsModal({
             </div>
 
             {/* 2️⃣ Feature Highlights Bar */}
-            <div className="border-y border-gray-100 bg-gray-50/70 px-3 py-2 flex items-center justify-between text-[10.5px] sm:text-xs font-medium text-gray-700 select-none">
+            <div className="border-y border-gray-100 bg-gray-50/70 px-3 py-2 grid grid-cols-2 gap-x-2 gap-y-1.5 sm:flex sm:items-center sm:justify-between text-[11px] font-medium text-gray-700 select-none">
               {featureBarItems.map((item, idx) => (
-                <div key={idx} className="flex items-center gap-1">
-                  <span>{item.icon}</span>
-                  <span className="whitespace-nowrap">{item.text}</span>
+                <div key={idx} className="flex items-center gap-1 min-w-0 sm:shrink-0">
+                  <span className="shrink-0">{item.icon}</span>
+                  <span className="sm:whitespace-nowrap">{item.text}</span>
                   {idx < featureBarItems.length - 1 && (
-                    <span className="text-gray-300 ml-2 sm:ml-3">|</span>
+                    <span className="hidden sm:inline text-gray-300 ml-1.5 sm:ml-2">|</span>
                   )}
                 </div>
               ))}
             </div>
 
             {/* 3️⃣ Main Service Info & Price */}
-            <div className="p-4 sm:p-5 space-y-4">
+            <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-4">
               {/* Service Title Row with Stepper */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
+              <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+                <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base sm:text-lg font-black text-gray-900 leading-snug">
+                    <h3 className="text-base sm:text-lg font-bold sm:font-black text-gray-900 leading-snug break-words">
                       {title}
                     </h3>
                     {packageTag && (
-                      <span className="px-2 py-0.5 text-[10px] font-extrabold text-orange-600 bg-orange-50 rounded-md border border-orange-200">
+                      <span className="px-2 py-0.5 text-[10px] font-extrabold text-orange-600 bg-orange-50 rounded-md border border-orange-200 whitespace-nowrap">
                         {packageTag}
                       </span>
                     )}
                   </div>
 
                   {/* Rating & Duration */}
-                  <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-gray-600">
                     <div className="flex items-center gap-1 font-bold text-gray-800">
                       <Star className="w-3.5 h-3.5 text-orange-500 fill-orange-500" />
                       <span>{ratingVal}</span>
@@ -352,8 +353,8 @@ export default function ServiceDetailsModal({
                   </div>
 
                   {/* Pricing */}
-                  <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xl sm:text-2xl font-black text-gray-900">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-lg sm:text-2xl font-black text-gray-900">
                       ₹{currentPrice}
                     </span>
                     {originalPrice > currentPrice && (
@@ -374,12 +375,12 @@ export default function ServiceDetailsModal({
                   {quantity === 0 ? (
                     <button
                       onClick={() => updateQuantity("increase")}
-                      className="border-2 border-orange-500 text-orange-600 font-extrabold rounded-full px-6 py-1.5 text-xs hover:bg-orange-500 hover:text-white transition-all shadow-xs active:scale-95 cursor-pointer"
+                      className="border-2 border-orange-500 text-orange-600 font-extrabold rounded-full px-4 sm:px-6 py-1 sm:py-1.5 text-xs hover:bg-orange-500 hover:text-white transition-all shadow-xs active:scale-95 cursor-pointer"
                     >
                       Add +
                     </button>
                   ) : (
-                    <div className="flex items-center border border-orange-400 px-3 py-1 rounded-full gap-3 bg-orange-50/60 shadow-xs">
+                    <div className="flex items-center border border-orange-400 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full gap-2 sm:gap-3 bg-orange-50/60 shadow-xs">
                       <button
                         onClick={() => updateQuantity("decrease")}
                         className="text-orange-600 font-black text-sm hover:scale-110 transition-transform cursor-pointer px-1"
@@ -405,13 +406,13 @@ export default function ServiceDetailsModal({
               {/* 4️⃣ Standard Rate Card Banner */}
               <button
                 onClick={() => setShowRateCard(true)}
-                className="w-full border border-orange-200/80 bg-orange-50/50 hover:bg-orange-100/60 transition-colors rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 flex justify-between items-center group cursor-pointer shadow-2xs"
+                className="w-full border border-orange-200/80 bg-orange-50/50 hover:bg-orange-100/60 transition-colors rounded-xl px-3 sm:px-3.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold text-gray-800 flex justify-between items-center gap-2 group cursor-pointer shadow-2xs"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0 text-left">
                   <FileText className="w-4 h-4 text-orange-500 shrink-0" />
-                  <span>Standard Rate Card – No Hidden Charges</span>
+                  <span className="leading-snug">Standard Rate Card – No Hidden Charges</span>
                 </div>
-                <span className="text-orange-500 font-black text-base group-hover:translate-x-0.5 transition-transform">
+                <span className="text-orange-500 font-black text-base shrink-0 group-hover:translate-x-0.5 transition-transform">
                   ›
                 </span>
               </button>
@@ -419,16 +420,16 @@ export default function ServiceDetailsModal({
               {/* 5️⃣ Warranty Box */}
               <div
                 onClick={() => setShowWarranty(true)}
-                className="rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50/70 to-indigo-50/40 border border-sky-100 p-3.5 flex items-center gap-3 cursor-pointer hover:border-sky-200 transition-all shadow-2xs"
+                className="rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50/70 to-indigo-50/40 border border-sky-100 p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 cursor-pointer hover:border-sky-200 transition-all shadow-2xs"
               >
-                <div className="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
                 </div>
-                <div className="flex-1">
-                  <h4 className="text-xs sm:text-sm font-black text-gray-900 leading-tight">
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-xs sm:text-sm font-black text-gray-900 leading-tight break-words">
                     {warrantyTitle}
                   </h4>
-                  <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                  <p className="text-[11px] text-gray-500 mt-0.5 leading-snug break-words">
                     {warrantyDesc}
                   </p>
                 </div>
@@ -585,11 +586,11 @@ export default function ServiceDetailsModal({
                 </button>
 
                 {reviewsOpen && (
-                  <div className="p-4 pt-2 border-t border-gray-100 space-y-4">
+                  <div className="p-3 sm:p-4 pt-2 border-t border-gray-100 space-y-3 sm:space-y-4">
                     {/* Rating Breakdown Bar */}
-                    <div className="flex items-center gap-4 bg-gray-50/50 p-3.5 rounded-2xl border border-gray-100">
+                    <div className="flex items-center gap-3 sm:gap-4 bg-gray-50/50 p-3 sm:p-3.5 rounded-2xl border border-gray-100">
                       <div className="text-center shrink-0 pr-1">
-                        <span className="text-3xl font-black text-gray-900 block leading-none">
+                        <span className="text-2xl sm:text-3xl font-black text-gray-900 block leading-none">
                           {ratingVal}
                         </span>
                         <div className="flex items-center justify-center gap-0.5 text-orange-500 mt-1">
@@ -602,7 +603,7 @@ export default function ServiceDetailsModal({
                         </span>
                       </div>
 
-                      <div className="flex-1 space-y-1 border-l border-gray-200 pl-4">
+                      <div className="flex-1 min-w-0 space-y-1 border-l border-gray-200 pl-3 sm:pl-4">
                         {[
                           { star: 5, pct: "100%" },
                           { star: 4, pct: "0%" },
@@ -633,17 +634,17 @@ export default function ServiceDetailsModal({
                           <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-600 font-bold flex items-center justify-center shrink-0 text-sm">
                             {rev.name ? rev.name.charAt(0) : "U"}
                           </div>
-                          <div className="flex-1">
-                            <div className="flex items-center justify-between">
-                              <p className="text-xs font-bold text-gray-900">{rev.name}</p>
-                              <span className="text-[10px] text-gray-400">{rev.time || "1 year ago"}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-bold text-gray-900 truncate">{rev.name}</p>
+                              <span className="text-[10px] text-gray-400 shrink-0">{rev.time || "1 year ago"}</span>
                             </div>
                             <div className="flex items-center gap-0.5 text-orange-500 my-1">
                               {[...Array(Number(rev.rating || 5))].map((_, idx) => (
                                 <Star key={idx} className="w-3 h-3 fill-orange-500 text-orange-500" />
                               ))}
                             </div>
-                            <p className="text-xs text-gray-600 leading-relaxed">
+                            <p className="text-xs text-gray-600 leading-relaxed break-words">
                               {rev.text ? rev.text.replace(/\bRaipur\b/gi, selectedCity) : `Best AC Repair Service Service in ${selectedCity}`}
                             </p>
                           </div>
@@ -657,11 +658,11 @@ export default function ServiceDetailsModal({
           </div>
 
           {/* Sticky Bottom Bar */}
-          <div className="border-t border-gray-200 bg-white p-3 sm:p-4 px-4 sm:px-6 shadow-lg z-20">
+          <div className="border-t border-gray-200 bg-white p-2.5 sm:p-4 px-3.5 sm:px-6 shadow-lg z-20">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl sm:text-2xl font-black text-gray-900">
+                  <span className="text-lg sm:text-2xl font-black text-gray-900">
                     ₹{currentPrice}
                   </span>
                   {originalPrice > currentPrice && (
@@ -671,17 +672,17 @@ export default function ServiceDetailsModal({
                   )}
                 </div>
                 {savingsAmount > 0 && (
-                  <span className="inline-block px-1.5 py-0.2 text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded border border-emerald-200/60">
+                  <span className="inline-block px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded border border-emerald-200/60">
                     Save ₹{savingsAmount} ({savingsPercent}% OFF)
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <Link href="/cart">
                   <button
                     onClick={handleBottomAction}
-                    className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+                    className="bg-orange-500 hover:bg-orange-600 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-all active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <ShoppingCart className="w-4 h-4" />
                     <span>View Cart →</span>

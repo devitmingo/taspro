@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import dynamic from "next/dynamic";
 import SafeImage from "@/components/SafeImage";
-import ApplianceModal from "./ApplianceModal";
 import { useState, useEffect } from "react";
+
+const ApplianceModal = dynamic(() => import("./ApplianceModal"), { ssr: false });
 import LayoutContainer from "./LayoutContainer";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 
@@ -57,21 +58,24 @@ export default function ServiceSection({
   data = [],
   applianceData = [],
   sliders = [],
+  skipCategoryFetch = false,
 }: {
   data?: any[];
   applianceData?: any[];
   sliders?: any[];
+  skipCategoryFetch?: boolean;
 }) {
   const router = useRouter();
   const [showApplianceModal, setShowApplianceModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [mountSecondarySlides, setMountSecondarySlides] = useState(false);
   const [categoriesList, setCategoriesList] = useState<any[]>(data);
 
   useEffect(() => {
     if (Array.isArray(data) && data.length > 0) {
       setCategoriesList(data);
-    } else {
+    } else if (!skipCategoryFetch) {
       axios
         .get(`${API_BASE_URL}/service-categories`)
         .then((res) => {
@@ -81,16 +85,21 @@ export default function ServiceSection({
         })
         .catch((err) => console.log("Failed to fetch service-categories:", err));
     }
-  }, [data]);
+  }, [data, skipCategoryFetch]);
 
   const sliderList = sliders.length > 0 ? sliders : fallbackSliders;
 
   useEffect(() => {
     if (sliderList.length <= 1) return;
+    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 1200);
     const interval = setInterval(() => {
+      setMountSecondarySlides(true);
       setActiveSlide((prev) => (prev + 1) % sliderList.length);
     }, 4000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(mountTimer);
+      clearInterval(interval);
+    };
   }, [sliderList.length]);
 
   const handleCategoryClick = (service: any) => {
@@ -108,8 +117,8 @@ export default function ServiceSection({
     <section className="w-full pt-[10px] sm:pb-10 sm:px-5">
       <LayoutContainer className="relative">
         <div className="flex flex-col lg:flex-row justify-between items-start gap-5 lg:gap-8">
-          {/* Service Cards (Categories) - order-1 on mobile (above slider), order-1 on desktop (left side) */}
-          <div className="w-full lg:w-[40%] xl:w-[35%] flex flex-col order-1 lg:order-1 mt-0">
+          {/* Service Cards (Categories) - order-2 on mobile (below slider), order-1 on desktop (left side) */}
+          <div className="w-full lg:w-[40%] xl:w-[35%] flex flex-col order-2 lg:order-1 mt-0">
             <h2 className="text-sm sm:text-base lg:text-2xl font-black text-gray-900 dark:text-gray-100 mb-3 sm:mb-5 leading-tight text-left">
               <span className="hidden sm:inline">How can we serve you<br />today?</span>
               <span className="sm:hidden font-extrabold text-base text-gray-900">How can we serve you today?</span>
@@ -132,6 +141,8 @@ export default function ServiceSection({
                         alt={service.name || service.title || "Category"}
                         width={64}
                         height={64}
+                        sizes="(max-width: 640px) 40px, 64px"
+                        priority={index < 6}
                         fallbackSrc="/tas.logo.png"
                         className="w-10 h-10 sm:w-16 sm:h-16 object-contain group-hover:scale-105 transition-transform duration-300"
                         style={{ objectFit: "contain" }}
@@ -165,10 +176,14 @@ export default function ServiceSection({
             </div>
           </div>
 
-          {/* Hero Image Slider Banner - order-2 on mobile (under categories), order-2 on desktop (right side) */}
-          <div className="w-full block lg:w-[60%] lg:ml-8 order-2 lg:order-2">
+          {/* Hero Image Slider Banner - order-1 on mobile (above categories), order-2 on desktop (right side) */}
+          <div className="w-full block lg:w-[60%] lg:ml-8 order-1 lg:order-2">
             <div className="relative h-[145px] xs:h-[165px] sm:h-[260px] lg:h-[450px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-md sm:shadow-xl group bg-gray-900 border border-gray-100/10">
-              {sliderList.map((slide: any, index: number) => (
+              {sliderList.map((slide: any, index: number) => {
+                if (index > 0 && !mountSecondarySlides && index !== activeSlide) {
+                  return null;
+                }
+                return (
               <div
                 key={slide.id || index}
                 className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${index === activeSlide ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
@@ -178,6 +193,7 @@ export default function ServiceSection({
                   src={slide.image || slide.image_url || "/heroimage.jpg"}
                   alt={slide.title || "Home Services"}
                   fill
+                  sizes="(max-width: 1024px) 100vw, 60vw"
                   fallbackSrc="/heroimage.jpg"
                   className="object-cover w-full h-full rounded-2xl sm:rounded-3xl"
                   style={{
@@ -207,7 +223,8 @@ export default function ServiceSection({
                   </div>
                 )}
               </div>
-            ))}
+                );
+              })}
 
             {/* Slide Dots */}
             {sliderList.length > 1 && (
@@ -215,7 +232,10 @@ export default function ServiceSection({
                 {sliderList.map((_: any, idx: number) => (
                   <button
                     key={idx}
-                    onClick={() => setActiveSlide(idx)}
+                    onClick={() => {
+                      setMountSecondarySlides(true);
+                      setActiveSlide(idx);
+                    }}
                     className={`h-1.5 sm:h-2.5 rounded-full transition-all duration-300 ${
                       idx === activeSlide
                         ? "w-4 sm:w-7 bg-orange-500"
@@ -231,11 +251,12 @@ export default function ServiceSection({
             {sliderList.length > 1 && (
               <>
                 <button
-                  onClick={() =>
+                  onClick={() => {
+                    setMountSecondarySlides(true);
                     setActiveSlide(
                       (prev) => (prev - 1 + sliderList.length) % sliderList.length
-                    )
-                  }
+                    );
+                  }}
                   className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-20 backdrop-blur-sm"
                   aria-label="Previous Slide"
                 >
@@ -243,9 +264,10 @@ export default function ServiceSection({
                 </button>
 
                 <button
-                  onClick={() =>
-                    setActiveSlide((prev) => (prev + 1) % sliderList.length)
-                  }
+                  onClick={() => {
+                    setMountSecondarySlides(true);
+                    setActiveSlide((prev) => (prev + 1) % sliderList.length);
+                  }}
                   className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-20 backdrop-blur-sm"
                   aria-label="Next Slide"
                 >
@@ -256,12 +278,14 @@ export default function ServiceSection({
             </div>
           </div>
         </div>
-        <ApplianceModal
-          isOpen={showApplianceModal}
-          onClose={() => setShowApplianceModal(false)}
-          category={selectedCategory}
-          data={applianceData}
-        />
+        {showApplianceModal && (
+          <ApplianceModal
+            isOpen={showApplianceModal}
+            onClose={() => setShowApplianceModal(false)}
+            category={selectedCategory}
+            data={applianceData}
+          />
+        )}
 
         {/* All Categories Modal */}
         {showAllCategoriesModal && (

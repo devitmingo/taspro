@@ -98,7 +98,7 @@ const MajorServices = ({ data }: { data?: any[] }) => {
   return (
     <section className="py-5 bg-white dark:bg-gray-900">
       <ResponsiveContainer>
-        <h2 className="text-lg sm:text-2xl font-semibold text-gray-900 dark:text-gray-200 mb-2">
+        <h2 className="text-base sm:text-2xl font-semibold text-gray-900 dark:text-gray-200 mb-2">
           Major Services
         </h2>
 
@@ -112,16 +112,19 @@ const MajorServices = ({ data }: { data?: any[] }) => {
                 key={index}
                 className="flex-shrink-0 snap-center w-[260px] sm:w-[270px] lg:w-[285px] bg-white rounded-xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.12)] border border-gray-100"
               >
-                <div className="w-full h-[145px] overflow-hidden">
+                <div className="w-full h-[145px] overflow-hidden relative">
                   <SafeImage
                     src={service.image}
                     alt={service.title || service.name}
+                    width={285}
+                    height={145}
+                    sizes="(max-width: 640px) 260px, 285px"
                     className="w-full h-full object-cover"
                   />
                 </div>
 
                 <div className="p-3">
-                  <h3 className="text-[15px] font-semibold text-[#222] leading-tight mb-2">
+                  <h3 className="text-sm sm:text-[15px] font-semibold text-[#222] leading-tight mb-2">
                     {service.title || service.name}
                   </h3>
 

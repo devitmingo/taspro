@@ -1018,16 +1018,16 @@ export default function CartPage() {
 
                 {/* Order Summary: Complete Service Review Cards */}
                 <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-xs">
-                  <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-3">
-                    <div>
-                      <h2 className="text-lg font-bold text-gray-900">
+                  <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 mb-4 sm:mb-5 border-b border-gray-100 pb-3 sm:flex sm:items-center sm:justify-between">
+                    <div className="contents sm:block">
+                      <h2 className="text-base sm:text-lg font-bold text-gray-900 col-start-1 row-start-1">
                         Order Summary
                       </h2>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-gray-500 mt-0.5 col-span-2 row-start-2">
                         Review complete service details and warranty before placing order
                       </p>
                     </div>
-                    <span className="text-xs font-bold bg-orange-50 text-[#ff5500] border border-orange-200 px-3 py-1 rounded-full">
+                    <span className="col-start-2 row-start-1 justify-self-end whitespace-nowrap shrink-0 text-[11px] sm:text-xs font-bold bg-orange-50 text-[#ff5500] border border-orange-200 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full">
                       {cartItems.length} {cartItems.length === 1 ? "Service" : "Services"}
                     </span>
                   </div>
@@ -1049,7 +1049,7 @@ export default function CartPage() {
                         return (
                           <div
                             key={item.id}
-                            className="border border-gray-200 dark:border-gray-700 rounded-2xl p-4 sm:p-5 bg-white shadow-xs hover:border-gray-300 transition-all"
+                            className="relative sm:static border border-gray-200 dark:border-gray-700 rounded-2xl p-4 sm:p-5 bg-white shadow-xs hover:border-gray-300 transition-all"
                           >
                             <div className="flex gap-4 sm:gap-5">
                               {/* Service Image + Quantity Stepper */}
@@ -1089,21 +1089,21 @@ export default function CartPage() {
                               {/* Service Details on Right */}
                               <div className="flex-1 min-w-0">
                                 {/* Top Badges Row */}
-                                <div className="flex items-center justify-between gap-2">
+                                <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between sm:gap-2 pr-8 sm:pr-0">
                                   <span
                                     onClick={() => {
                                       setSelectedWarrantyService(item);
                                       setShowWarrantyModal(true);
                                     }}
-                                    className="cursor-pointer text-xs bg-orange-100 text-[#ff5500] font-medium px-2.5 py-0.5 rounded-md hover:bg-orange-200 transition-colors"
+                                    className="cursor-pointer inline-block text-[10px] sm:text-xs bg-orange-100 text-[#ff5500] font-medium px-2 sm:px-2.5 py-0.5 rounded-md whitespace-nowrap hover:bg-orange-200 transition-colors"
                                     title="Click to view warranty terms"
                                   >
                                     {item.warrantyDays || 30} Days Warranty
                                   </span>
 
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center sm:gap-2">
                                     {item.packageTag && (
-                                      <span className="text-[11px] bg-green-100 text-green-700 font-semibold px-2.5 py-0.5 rounded-full border border-green-200">
+                                      <span className="mt-1 sm:mt-0 inline-block text-[10px] sm:text-[11px] bg-green-100 text-green-700 font-semibold px-2 sm:px-2.5 py-0.5 rounded-full border border-green-200 whitespace-nowrap">
                                         {item.packageTag}
                                       </span>
                                     )}
@@ -1115,7 +1115,7 @@ export default function CartPage() {
                                         e.stopPropagation();
                                         handleWishlist(item.id);
                                       }}
-                                      className="cursor-pointer p-1 rounded-full hover:bg-gray-100 transition-colors"
+                                      className="absolute top-3 right-3 sm:static cursor-pointer p-1 rounded-full hover:bg-gray-100 transition-colors"
                                       aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
                                     >
                                       <Heart

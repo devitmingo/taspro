@@ -262,7 +262,7 @@ const WhyChooseUs = ({ data }: { data?: any[] }) => {
       <LayoutContainer className="relative">
         <div className="bg-[#EDEDED] rounded-3xl p-6 sm:p-10 md:p-12">
           <div className="text-center mb-6 sm:mb-10">
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3">
+            <h2 className="text-base sm:text-2xl font-bold text-gray-900 mb-3">
               Why Choose Us
             </h2>
             <p className="text-gray-500 text-xs sm:text-sm max-w-3xl mx-auto leading-relaxed">
@@ -280,6 +280,10 @@ const WhyChooseUs = ({ data }: { data?: any[] }) => {
                   <img
                     src={feature.image}
                     alt={feature.title}
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    decoding="async"
                     className="w-8 h-8 sm:w-10 sm:h-10 object-contain"
                   />
                 </div>

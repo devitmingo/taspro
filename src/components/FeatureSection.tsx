@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import LayoutContainer from "./LayoutContainer";
 
 const features = [
@@ -42,11 +43,13 @@ export default function FeatureSection() {
             >
               {/* Feature Icon */}
               <div className="w-10 h-10 sm:w-16 sm:h-16 relative flex-shrink-0 mb-1.5 sm:mb-2">
-                <img
+                <Image
                   src={feature.icon}
                   alt={feature.alt}
+                  width={64}
+                  height={64}
+                  sizes="(max-width: 640px) 40px, 64px"
                   className="w-full h-full object-contain drop-shadow-xs sm:drop-shadow-md"
-                  loading="lazy"
                 />
               </div>
 

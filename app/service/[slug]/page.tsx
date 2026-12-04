@@ -174,8 +174,29 @@ const ACRepairLayout = () => {
     setSelectedAddress,
   } = useBooking();
   const [activeScroll, setActiveScroll] = useState<"tabs" | "brands">("tabs");
+  const [stickyHeaderTop, setStickyHeaderTop] = useState<number | null>(null);
   const [categoryServices, setCategoryServices] = useState<any[]>([]);
   const [categorySectionTitle, setCategorySectionTitle] = useState<string>("Related Services");
+
+  useEffect(() => {
+    const header = document.querySelector("header");
+    if (!header) return;
+
+    const updateTop = () => {
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      if (height > 0) setStickyHeaderTop(height);
+    };
+
+    updateTop();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateTop) : null;
+    observer?.observe(header);
+    window.addEventListener("resize", updateTop);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateTop);
+    };
+  }, []);
 
   const apiService = serviceDetails?.data;
 
@@ -269,7 +290,7 @@ const ACRepairLayout = () => {
           const allServices = Array.isArray(data) ? data : data?.data || [];
           const currentCatId = apiService?.service_category_id || (service as any)?.category_id;
           const currentServId = apiService?.id || serviceId || (service as any)?.id;
-          
+
           let displayServices: any[] = [];
           if (Array.isArray(apiService?.related_services_data) && apiService.related_services_data.length > 0) {
             displayServices = apiService.related_services_data;
@@ -1066,9 +1087,9 @@ const ACRepairLayout = () => {
 
   return (
     <>
-      <section className="bg-white dark:bg-gray-900 pb-6 pt-3">
+      <section className="bg-white dark:bg-gray-900 pb-1 sm:pb-6 pt-2 sm:pt-3">
         <div className="w-full max-w-7xl mx-auto lg:px-5">
-          <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-10 items-start justify-between w-full sm:px-5">
+          <div className="flex flex-col-reverse md:flex-row gap-4 sm:gap-6 md:gap-10 items-start justify-between w-full px-4 sm:px-5">
             <div className="w-full md:max-w-xl">
               <div className="text-xs text-gray-500 py-1 mb-2 sm:block hidden">
                 <Link href="/" className="hover:text-[#FF6A00]">
@@ -1091,7 +1112,7 @@ const ACRepairLayout = () => {
                 const hasService = /service$/i.test(name.trim());
                 const formattedName = name ? (hasService ? name : `${name} Service`) : "Service";
                 return (
-                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
+                  <h1 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
                     Best {formattedName} in {selectedLoc.city || service?.city || "Raipur"}
                   </h1>
                 );
@@ -1242,11 +1263,11 @@ const ACRepairLayout = () => {
         </div>
       </section>
 
-      <div className="w-full max-w-7xl pt-5 mx-auto sm:px-5">
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
+      <div className="w-full max-w-7xl pt-1 sm:pt-5 mx-auto px-4 sm:px-5">
+        <div className="flex flex-col lg:flex-row gap-4 sm:gap-8 items-start">
           <div className="w-full lg:w-[60%] min-w-0">
             {offers.length > 0 && (
-              <div className="sm:hidden mb-5 ">
+              <div className="sm:hidden mb-3 ">
                 <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-2">
                   {offers.map((offer: any) => (
                     <div
@@ -1314,8 +1335,8 @@ const ACRepairLayout = () => {
             ) : (
               <>
                 <div
-                  style={{ position: "sticky", top: "80px", zIndex: 40 }}
-                  className="bg-white dark:bg-gray-900 py-3 w-full flex items-center mb-5 shadow-sm"
+                  style={{ top: stickyHeaderTop !== null ? `${stickyHeaderTop}px` : undefined }}
+                  className="sticky top-[101px] md:top-[81px] z-40 bg-white dark:bg-gray-900 py-1.5 sm:py-3 w-full flex items-center mb-2 sm:mb-5 shadow-sm"
                 >
                   {activeScroll === "tabs" && canScroll && !atStart && (
                     <button
@@ -1329,7 +1350,7 @@ const ACRepairLayout = () => {
                   <div className="overflow-hidden w-full">
                     <div
                       ref={tabsRef}
-                      className="flex gap-4 overflow-x-auto hide-scrollbar w-full py-2"
+                      className="flex gap-3 sm:gap-4 overflow-x-auto hide-scrollbar w-full py-1 sm:py-2"
                     >
                       {tabs.map((tab: any) => (
                         <div key={tab.id} className="flex-shrink-0">
@@ -1338,7 +1359,8 @@ const ACRepairLayout = () => {
                               setActiveTab(String(tab.id));
                               const el = document.getElementById(`category-section-${tab.id}`);
                               if (el) {
-                                const yOffset = -210;
+                                const headerH = stickyHeaderTop ?? (window.innerWidth < 768 ? 101 : 81);
+                                const yOffset = -(headerH + (window.innerWidth < 768 ? 90 : 120));
                                 const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
                                 window.scrollTo({ top: y, behavior: "smooth" });
                               }
@@ -1387,7 +1409,7 @@ const ACRepairLayout = () => {
                   )}
                 </div>
 
-                <div className="mt-8 space-y-10">
+                <div className="mt-4 sm:mt-8 space-y-6 sm:space-y-10">
                   {(tabs.length > 0
                     ? tabs
                     : [{ id: "default", name: "Service", subServices: displayServices }]
@@ -1401,7 +1423,7 @@ const ACRepairLayout = () => {
                         id={`category-section-${tab.id}`}
                         className="scroll-mt-[210px]"
                       >
-                        <h3 className="text-lg sm:text-2xl font-semibold text-gray-800 dark:text-white mb-4 pb-2 border-b border-gray-200">
+                        <h3 className="text-base sm:text-2xl font-semibold text-gray-800 dark:text-white mb-3 sm:mb-4 pb-2 border-b border-gray-200">
                           {tab.name}
                         </h3>
                         <div className="space-y-4">
@@ -1415,10 +1437,10 @@ const ACRepairLayout = () => {
                                 key={subService.id}
                                 className="w-full max-w-2xl"
                               >
-                                <div className="sm:shadow-none shadow-lg border sm:border-0 border-gray-100 dark:border-gray-800 rounded-xl py-4 px-4 w-full bg-white dark:bg-gray-800">
-                                  <div className="flex gap-4">
-                                    <div className="flex flex-col items-center">
-                                      <div className="relative w-28 h-28 rounded-lg overflow-hidden bg-gray-100">
+                                <div className="relative sm:static sm:shadow-none shadow-lg border sm:border-0 border-gray-100 dark:border-gray-800 rounded-xl p-3 sm:py-4 sm:px-4 w-full bg-white dark:bg-gray-800">
+                                  <div className="flex gap-3 sm:gap-4">
+                                    <div className="flex flex-col items-center shrink-0">
+                                      <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden bg-gray-100">
                                         <img
                                           src={safeImage(subService.image)}
                                           alt={subService.name || "Service"}
@@ -1431,7 +1453,7 @@ const ACRepairLayout = () => {
                                       </div>
 
                                       {cartItem ? (
-                                        <div className="-mt-4 z-10 bg-white border border-orange-500 text-orange-500 rounded-lg flex items-center shadow-sm px-2 py-0.5 text-sm font-semibold gap-2">
+                                        <div className="-mt-4 z-10 bg-white border border-orange-500 text-orange-500 rounded-lg flex items-center shadow-sm px-1.5 sm:px-2 py-0.5 text-xs sm:text-sm font-semibold gap-1.5 sm:gap-2">
                                           <button
                                             onClick={() => removeFromCart(cartItem.id)}
                                             className="px-1 text-orange-500 hover:text-orange-600 font-bold"
@@ -1465,15 +1487,15 @@ const ACRepairLayout = () => {
                                               handleAddService(subService);
                                             }
                                           }}
-                                          className="-mt-4 border z-10 border-orange-500 text-orange-500 px-4 py-1 rounded-lg text-sm font-medium bg-white shadow-sm hover:bg-orange-50 transition"
+                                          className="-mt-4 border z-10 border-orange-500 text-orange-500 px-3 sm:px-4 py-0.5 sm:py-1 rounded-lg text-xs sm:text-sm font-medium bg-white shadow-sm hover:bg-orange-50 transition"
                                         >
                                           Add
                                         </button>
                                       )}
                                     </div>
 
-                                    <div className="flex-1">
-                                      <div className="flex items-center justify-between gap-2">
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between sm:gap-2 pr-8 sm:pr-0">
                                         <span
                                           onClick={() => {
                                             setSelectedWarrantyService(subService);
@@ -1482,14 +1504,14 @@ const ACRepairLayout = () => {
                                             );
                                             setShowWarrantyModal(true);
                                           }}
-                                          className="cursor-pointer text-xs bg-orange-100 text-orange-600 px-2 py-1 rounded-md"
+                                          className="cursor-pointer inline-block text-[10px] sm:text-xs bg-orange-100 text-orange-600 px-2 py-0.5 sm:py-1 rounded-md whitespace-nowrap shrink-0"
                                         >
                                           {subService.warrantyDays || 0} Days Warranty
                                         </span>
 
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center sm:gap-2">
                                           {subService.packageTag && (
-                                            <span className="text-[11px] bg-green-100 text-green-700 font-semibold px-2.5 py-0.5 rounded-full border border-green-200">
+                                            <span className="mt-1 sm:mt-0 inline-block text-[10px] sm:text-[11px] bg-green-100 text-green-700 font-semibold px-2 sm:px-2.5 py-0.5 rounded-full border border-green-200 whitespace-nowrap">
                                               {subService.packageTag}
                                             </span>
                                           )}
@@ -1500,7 +1522,7 @@ const ACRepairLayout = () => {
                                               e.stopPropagation();
                                               handleWishlist(subService.id);
                                             }}
-                                            className="flex-shrink-0 cursor-pointer p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 outline-none focus:outline-none focus:ring-0 active:scale-90 transition-all select-none"
+                                            className="absolute top-2.5 right-2.5 sm:static flex-shrink-0 cursor-pointer p-1 sm:p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 outline-none focus:outline-none focus:ring-0 active:scale-90 transition-all select-none"
                                             aria-label={
                                               wishlistItems.includes(Number(subService.id))
                                                 ? "Remove from wishlist"
@@ -1508,7 +1530,7 @@ const ACRepairLayout = () => {
                                             }
                                           >
                                             <Heart
-                                              className={`w-6 h-6 transition-all duration-300 ${wishlistItems.includes(Number(subService.id))
+                                              className={`w-5 h-5 sm:w-6 sm:h-6 transition-all duration-300 ${wishlistItems.includes(Number(subService.id))
                                                 ? "text-red-500 fill-red-500"
                                                 : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                                                 }`}
@@ -1516,13 +1538,13 @@ const ACRepairLayout = () => {
                                           </button>
                                         </div>
                                       </div>
-                                      <div className=" flex justify-between items-start sm:flex-row flex-col">
-                                        <div>
-                                          <h4 className="font-semibold text-gray-900 dark:text-white mt-1">
+                                      <div className="flex justify-between items-start sm:flex-row flex-col">
+                                        <div className="w-full min-w-0">
+                                          <h4 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white mt-1.5 sm:mt-1 leading-snug break-words">
                                             {subService.name}
                                           </h4>
 
-                                          <div className="flex items-center gap-2 text-xs text-gray-600 mt-1">
+                                          <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-gray-600 mt-1">
                                             <Star className="w-3 h-3 fill-orange-500 text-orange-500" />
                                             <span>
                                               {typeof subService.rating === "number"
@@ -1532,22 +1554,22 @@ const ACRepairLayout = () => {
                                             <span>({subService.reviews} reviews)</span>
                                           </div>
 
-                                          <div className="flex gap-2 py-2">
-                                            <Clock className="w-4 h-4" />
-                                            <p className="text-xs text-gray-700">
+                                          <div className="flex items-center gap-1.5 sm:gap-2 py-1 sm:py-2">
+                                            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                                            <p className="text-[11px] sm:text-xs text-gray-700">
                                               {subService.duration} approx
                                             </p>
                                           </div>
                                         </div>
 
-                                        <div className="flex flex-col mt-2 items-end">
+                                        <div className="flex flex-col mt-1 sm:mt-2 items-start sm:items-end">
                                           <div className="flex items-center gap-2">
-                                            <span className="font-semibold text-gray-900 dark:text-white text-lg">
+                                            <span className="font-semibold text-gray-900 dark:text-white text-base sm:text-lg">
                                               ₹{subService.discountedPrice}
                                             </span>
 
                                             {subService.originalPrice ? (
-                                              <span className="text-xs text-gray-400 line-through">
+                                              <span className="text-[11px] sm:text-xs text-gray-400 line-through">
                                                 ₹{subService.originalPrice}
                                               </span>
                                             ) : null}
@@ -1565,7 +1587,7 @@ const ACRepairLayout = () => {
                                               (calcOff ? `${calcOff}% OFF` : null);
 
                                             return offText ? (
-                                              <span className="text-green-600 text-xs font-semibold mt-1">
+                                              <span className="text-green-600 text-[11px] sm:text-xs font-semibold mt-0.5 sm:mt-1">
                                                 {offText}
                                               </span>
                                             ) : null;
@@ -1589,7 +1611,7 @@ const ACRepairLayout = () => {
 
                                     if (cleanPoints.length > 0) {
                                       return (
-                                        <ul className="text-xs text-gray-500 mt-2 space-y-1">
+                                        <ul className="text-[11px] sm:text-xs text-gray-500 mt-1.5 sm:mt-2 space-y-0.5 sm:space-y-1">
                                           {cleanPoints.slice(0, 2).map((point: string, idx: number) => (
                                             <li key={idx} className="line-clamp-1">• {point}</li>
                                           ))}
@@ -1598,7 +1620,7 @@ const ACRepairLayout = () => {
                                     }
 
                                     return (
-                                      <ul className="text-xs text-gray-500 mt-2 space-y-1">
+                                      <ul className="text-[11px] sm:text-xs text-gray-500 mt-1.5 sm:mt-2 space-y-0.5 sm:space-y-1">
                                         <li>• Verified professional doorstep service</li>
                                         <li>• Service assurance & 100% genuine parts</li>
                                       </ul>
@@ -1610,7 +1632,7 @@ const ACRepairLayout = () => {
                                       setSelectedService(subService);
                                       setShowModal(true);
                                     }}
-                                    className="text-blue-600 text-xs mt-2 cursor-pointer"
+                                    className="text-blue-600 text-[11px] sm:text-xs mt-1.5 sm:mt-2 cursor-pointer"
                                   >
                                     More Details {">>"}
                                   </p>
@@ -1678,7 +1700,7 @@ const ACRepairLayout = () => {
           >
             <div className="flex flex-col space-y-4 w-full">
               <div
-                className="bg-white rounded-xl border border-gray-200 p-5 w-full shadow-xs"
+                className="hidden sm:block bg-white rounded-xl border border-gray-200 p-5 w-full shadow-xs"
               >
                 {cartItems.length === 0 ? (
                   <div className="text-center">
@@ -1803,13 +1825,13 @@ const ACRepairLayout = () => {
                 )}
               </div>
 
-              <div className="sm:hidden mt-6">
-                <h2 className="text-lg font-bold text-gray-900 mb-2">
+              <div className="sm:hidden !mt-0">
+                <h2 className="text-base font-bold text-gray-900 mb-2">
                   Description
                 </h2>
 
                 <div
-                  className="text-gray-900 dark:text-gray-100 text-sm leading-relaxed mb-8 service-rich-text ck-content [&_ul>li::marker]:text-gray-900 dark:[&_ul>li::marker]:text-gray-100 [&_ul>li::marker]:font-black [&_ul>li]:text-gray-800 dark:[&_ul>li]:text-gray-100"
+                  className="text-gray-900 dark:text-gray-100 text-xs leading-relaxed mb-6 service-rich-text ck-content [&_ul>li::marker]:text-gray-900 dark:[&_ul>li::marker]:text-gray-100 [&_ul>li::marker]:font-black [&_ul>li]:text-gray-800 dark:[&_ul>li]:text-gray-100"
                   dangerouslySetInnerHTML={{
                     __html: formatCityText(apiService?.description || ""),
                   }}
@@ -1817,10 +1839,10 @@ const ACRepairLayout = () => {
 
                 <Link
                   href={`/rate-card?service_id=${serviceId || apiService?.id || (service as any)?.id || 1}`}
-                  className="w-full border border-orange-500 text-orange-500 rounded-2xl px-5 py-2 flex items-center justify-between font-semibold text-sm mb-8"
+                  className="w-full border border-orange-500 text-orange-500 rounded-xl px-4 py-2 flex items-center justify-between font-semibold text-xs mb-6"
                 >
                   Standard Rate Card
-                  <ChevronRight className="w-6 h-6" />
+                  <ChevronRight className="w-5 h-5" />
                 </Link>
               </div>
 
@@ -1969,13 +1991,13 @@ const ACRepairLayout = () => {
         {apiService?.description && apiService.description.trim() !== "" && (
           <div className="flex flex-col gap-2 my-6 sm:my-8">
             {!hasHeadingInDescription(apiService.description) && (
-              <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-base sm:text-2xl font-bold sm:font-black text-gray-900 dark:text-white tracking-tight">
                 {getPrimaryHeading()}
               </h2>
             )}
 
             <div
-              className="dark:text-gray-100 text-gray-900 leading-relaxed text-sm sm:text-base prose max-w-none service-rich-text ck-content [&_ul>li::marker]:text-gray-900 dark:[&_ul>li::marker]:text-gray-100 [&_ul>li::marker]:font-black [&_ul>li]:text-gray-800 dark:[&_ul>li]:text-gray-100"
+              className="dark:text-gray-100 text-gray-900 leading-relaxed text-xs sm:text-base prose max-w-none service-rich-text ck-content [&_ul>li::marker]:text-gray-900 dark:[&_ul>li::marker]:text-gray-100 [&_ul>li::marker]:font-black [&_ul>li]:text-gray-800 dark:[&_ul>li]:text-gray-100"
               dangerouslySetInnerHTML={{
                 __html: formatCityText(apiService.description),
               }}
@@ -1992,12 +2014,12 @@ const ACRepairLayout = () => {
         {/* Hiring Guide / When Should You Book Inspection (Shown in BOTH Mobile & Desktop) */}
         {apiService?.hiring_guide && apiService.hiring_guide.trim() !== "" && (
           <div className="flex flex-col gap-2 my-6 sm:my-8">
-            <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+            <h2 className="text-base sm:text-2xl font-bold sm:font-black text-gray-900 dark:text-white tracking-tight">
               When Should You Book {apiService?.name || "AC Repair & Service"} in {currentCityName}?
             </h2>
 
             <div
-              className="dark:text-gray-100 text-gray-900 leading-relaxed text-sm sm:text-base prose max-w-none service-rich-text ck-content [&_ul>li::marker]:text-gray-900 dark:[&_ul>li::marker]:text-gray-100 [&_ul>li::marker]:font-black [&_ul>li]:text-gray-800 dark:[&_ul>li]:text-gray-100"
+              className="dark:text-gray-100 text-gray-900 leading-relaxed text-xs sm:text-base prose max-w-none service-rich-text ck-content [&_ul>li::marker]:text-gray-900 dark:[&_ul>li::marker]:text-gray-100 [&_ul>li::marker]:font-black [&_ul>li]:text-gray-800 dark:[&_ul>li]:text-gray-100"
               dangerouslySetInnerHTML={{
                 __html: formatCityText(apiService.hiring_guide),
               }}
@@ -2032,8 +2054,8 @@ const ACRepairLayout = () => {
       <MobilePhotos galleryImages={galleryImages} />
 
       {apiService?.need_from_you?.length > 0 && (
-        <div className="max-w-7xl mx-auto mb-10 mt-10 sm:px-5 px-2 sm:hidden">
-          <h2 className="text-xl font-bold text-gray-900 mb-5">
+        <div className="max-w-7xl mx-auto mb-10 mt-10 px-4 sm:px-5 sm:hidden">
+          <h2 className="text-base font-bold text-gray-900 mb-3">
             What we will need from you
           </h2>
 
@@ -2181,20 +2203,21 @@ const ACRepairLayout = () => {
 };
 
 const ReviewsSection = ({ reviews, displayServices, apiService, onOpenReviewsModal, cityName }: any) => {
-  if (!reviews || !Array.isArray(reviews) || reviews.length === 0) {
-    return null;
-  }
-
   const [currentIndex, setCurrentIndex] = useState(0);
+  const reviewCount = Array.isArray(reviews) ? reviews.length : 0;
 
   // Auto-slide when multiple reviews exist
   useEffect(() => {
-    if (reviews.length <= 1) return;
+    if (reviewCount <= 1) return;
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % reviews.length);
+      setCurrentIndex((prev) => (prev + 1) % reviewCount);
     }, 4500);
     return () => clearInterval(interval);
-  }, [reviews.length]);
+  }, [reviewCount]);
+
+  if (!reviews || !Array.isArray(reviews) || reviews.length === 0) {
+    return null;
+  }
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev === 0 ? reviews.length - 1 : prev - 1));
@@ -2226,7 +2249,7 @@ const ReviewsSection = ({ reviews, displayServices, apiService, onOpenReviewsMod
             What our Customers Say?
           </h2>
 
-          <h2 className="md:hidden block text-left pt-5 pb-2 font-bold text-lg">Reviews</h2>
+          <h2 className="md:hidden block text-left pt-4 sm:pt-5 pb-2 font-bold text-base sm:text-lg">Reviews</h2>
 
           <div
             onClick={onOpenReviewsModal}
@@ -2537,7 +2560,7 @@ const BrandsSection = ({ brands, brandsRef, serviceName = "AC" }: any) => {
 
   return (
     <div className="mx-auto relative w-full overflow-hidden my-8 sm:my-12">
-      <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6">
+      <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-6">
         We covered {cleanServiceName || "AC"} Brand
       </h2>
 
@@ -2628,33 +2651,33 @@ const BrandsSection = ({ brands, brandsRef, serviceName = "AC" }: any) => {
 const FAQSection = ({ faqData, openIndex, toggleFAQ }: any) => {
   return (
     <div className="mx-auto mt-5 sm:mt-10">
-      <h2 className="text-lg sm:text-2xl font-bold sm:font-semibold text-gray-900 dark:text-white mb-2">
+      <h2 className="text-base sm:text-2xl font-bold sm:font-semibold text-gray-900 dark:text-white mb-2">
         Frequently Asked Questions (FAQ)
       </h2>
 
-      <div className="space-y-4 sm:pt-2">
+      <div className="space-y-3 sm:space-y-4 sm:pt-2">
         {faqData.map((faq: any, index: number) => (
           <div
             key={index}
-            className="border rounded-2xl sm:rounded-none px-5 py-3 gap-4"
+            className="border rounded-2xl sm:rounded-none px-4 py-2.5 sm:px-5 sm:py-3 gap-4"
           >
             <button
               onClick={() => toggleFAQ(index)}
               className="w-full flex justify-between items-center text-left gap-4"
             >
-              <span className="font-semibold sm:font-medium text-gray-900 dark:text-white text-sm sm:text-base">
+              <span className="font-semibold sm:font-medium text-gray-900 dark:text-white text-xs sm:text-base">
                 {faq.question}
               </span>
 
               <ChevronDown
-                className={`w-5 h-5 text-orange-500 sm:text-gray-700 dark:sm:text-white transition-transform ${openIndex === index ? "rotate-180" : ""
+                className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-orange-500 sm:text-gray-700 dark:sm:text-white transition-transform ${openIndex === index ? "rotate-180" : ""
                   }`}
               />
             </button>
 
             {openIndex === index && (
               <div
-                className="text-gray-600 dark:text-gray-300 mt-3 sm:mt-3 leading-6 sm:leading-relaxed text-sm sm:text-base"
+                className="text-gray-600 dark:text-gray-300 mt-2 sm:mt-3 leading-5 sm:leading-relaxed text-xs sm:text-base"
                 dangerouslySetInnerHTML={{ __html: faq.answer || "" }}
               />
             )}
@@ -2669,8 +2692,8 @@ const MobilePhotos = ({ galleryImages }: any) => {
   if (!galleryImages.length) return null;
 
   return (
-    <div className="max-w-7xl mx-auto mt-6 sm:px-5 px-2 sm:hidden">
-      <h2 className="text-xl font-bold text-gray-900 mb-5">Photos</h2>
+    <div className="max-w-7xl mx-auto mt-6 px-4 sm:px-5 sm:hidden">
+      <h2 className="text-base sm:text-xl font-bold text-gray-900 mb-3 sm:mb-5">Photos</h2>
 
       <div className="grid grid-cols-2 gap-5 items-start">
         <div className="flex flex-col gap-5">

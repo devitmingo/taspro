@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { getImageUrl } from "@/config/api";
 
 type SafeImageProps = {
@@ -17,6 +18,24 @@ type SafeImageProps = {
 };
 
 const DEFAULT_LOGO = "/tas.logo.png";
+const ALLOWED_IMAGE_HOSTS = new Set([
+  "app.tasprocompany.in",
+  "taskpro.itmingo.com",
+  "tasprocompany.in",
+  "images.unsplash.com",
+]);
+
+function canOptimizeWithNextImage(url: string): boolean {
+  if (!url || url.startsWith("data:") || url.startsWith("blob:")) return false;
+  if (url.toLowerCase().split("?")[0].endsWith(".svg")) return false;
+  if (url.startsWith("/") && !url.startsWith("//")) return true;
+  try {
+    const parsed = new URL(url);
+    return ALLOWED_IMAGE_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
 
 export default function SafeImage({
   src,
@@ -25,6 +44,8 @@ export default function SafeImage({
   width,
   height,
   className,
+  sizes,
+  priority = false,
   style,
   fallbackSrc = DEFAULT_LOGO,
 }: SafeImageProps) {
@@ -63,13 +84,34 @@ export default function SafeImage({
     ? { objectFit: "contain", padding: "6px", backgroundColor: "#f9fafb" }
     : {};
 
+  const useNextImage = !hasError && canOptimizeWithNextImage(imgSrc);
+
   if (fill) {
+    if (useNextImage) {
+      return (
+        <Image
+          src={imgSrc}
+          alt={alt || "TASpro Service"}
+          fill
+          sizes={sizes || "(max-width: 768px) 100vw, 60vw"}
+          priority={priority}
+          onError={handleError}
+          className={className}
+          style={{
+            objectFit: resolveObjectFit(),
+            ...objectFitStyle,
+            ...style,
+          }}
+        />
+      );
+    }
+
     return (
       <img
         src={imgSrc}
         alt={alt || "TASpro Service"}
-        loading="lazy"
-        decoding="async"
+        loading={priority ? "eager" : "lazy"}
+        decoding={priority ? "sync" : "async"}
         onError={handleError}
         className={className}
         style={{
@@ -85,14 +127,34 @@ export default function SafeImage({
     );
   }
 
+  if (useNextImage) {
+    return (
+      <Image
+        src={imgSrc}
+        alt={alt || "TASpro Service"}
+        width={width || 160}
+        height={height || 160}
+        sizes={sizes || "(max-width: 640px) 45vw, 240px"}
+        priority={priority}
+        onError={handleError}
+        className={className}
+        style={{
+          objectFit: resolveObjectFit(),
+          ...objectFitStyle,
+          ...style,
+        }}
+      />
+    );
+  }
+
   return (
     <img
       src={imgSrc}
       alt={alt || "TASpro Service"}
       width={width || 80}
       height={height || 80}
-      loading="lazy"
-      decoding="async"
+      loading={priority ? "eager" : "lazy"}
+      decoding={priority ? "sync" : "async"}
       onError={handleError}
       className={className}
       style={{

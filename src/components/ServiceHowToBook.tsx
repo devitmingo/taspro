@@ -75,7 +75,7 @@ export default function ServiceHowToBook({
     <section className="my-8 sm:my-12">
       {/* Header */}
       <div className="mb-6 sm:mb-8">
-        <h2 className="text-xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight">
+        <h2 className="text-base sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-tight">
           How to book <span className="text-[#FF6A00]">#1 {serviceName}</span> in {cityName}, India?
         </h2>
         <p className="text-xs sm:text-sm text-gray-500 mt-1">

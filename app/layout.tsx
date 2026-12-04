@@ -45,6 +45,8 @@ export default function RootLayout({
       <head>
         <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
         <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+        <link rel="preconnect" href="https://app.tasprocompany.in" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://app.tasprocompany.in" />
       </head>
       <body
         className={`${inter.className} bg-white text-gray-900`}
