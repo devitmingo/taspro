@@ -111,6 +111,7 @@ export default function SafeImage({
         src={imgSrc}
         alt={alt || "TASpro Service"}
         loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         decoding={priority ? "sync" : "async"}
         onError={handleError}
         className={className}
@@ -154,6 +155,7 @@ export default function SafeImage({
       width={width || 80}
       height={height || 80}
       loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
       decoding={priority ? "sync" : "async"}
       onError={handleError}
       className={className}

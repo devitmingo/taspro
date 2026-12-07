@@ -26,6 +26,7 @@ interface ServicesSectionProps {
   data?: ServiceItem[];
   dashboardData?: any;
   categories?: CategoryItem[];
+  initialCities?: any[];
   city?: string;
   state?: string;
 }
@@ -100,12 +101,12 @@ const DEFAULT_PACKAGES: ServiceItem[] = [
   { id: 33, name: "Premium Cleaning Package", slug: "cleaning-packages" },
 ];
 
-export default function ServicesSection({ data, dashboardData, categories = [], city, state }: ServicesSectionProps) {
+export default function ServicesSection({ data, dashboardData, categories = [], initialCities = [], city, state }: ServicesSectionProps) {
   const [servicesList, setServicesList] = useState<ServiceItem[]>([]);
   const [fetchedCategories, setFetchedCategories] = useState<CategoryItem[]>([]);
   const [cityName, setCityName] = useState(city || "Raipur");
   const [stateName, setStateName] = useState(state || "Chhattisgarh");
-  const [servingCities, setServingCities] = useState<any[]>([]);
+  const [servingCities, setServingCities] = useState<any[]>(initialCities);
 
   useEffect(() => {
     if (city) setCityName(city);
@@ -132,6 +133,11 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     };
     window.addEventListener("location-changed", handleLocationChange);
 
+    if (Array.isArray(initialCities) && initialCities.length > 0) {
+      setServingCities(initialCities);
+      return () => window.removeEventListener("location-changed", handleLocationChange);
+    }
+
     const fetchCities = async () => {
       try {
         const res = await axios.get(`${API_BASE_URL}/cities`);
@@ -145,7 +151,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     fetchCities();
 
     return () => window.removeEventListener("location-changed", handleLocationChange);
-  }, [city]);
+  }, [city, initialCities]);
 
   const handleCitySelect = (cityItem: any) => {
     const targetCity = typeof cityItem === "string" ? cityItem : cityItem.name;
@@ -193,6 +199,9 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
       setServicesList(data);
       return;
     }
+    if (dashboardData) {
+      return;
+    }
 
     const fetchServices = async () => {
       try {
@@ -213,7 +222,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
     };
 
     fetchServices();
-  }, [data, cityName, stateName]);
+  }, [data, dashboardData, cityName, stateName]);
 
   const getCategoryServices = (cat: CategoryItem): ServiceItem[] => {
     const catId = Number(cat.id);
@@ -345,15 +354,15 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
             <div className="space-y-6">
               {/* On-demand Services */}
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3">
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-3">
                   On-demand Services we offer in {cityName} {stateName}
-                </h3>
+                </h2>
 
                 {categoryGroups.map((group, idx) => (
                   <div key={group.key} className={idx < categoryGroups.length - 1 ? "mb-4" : "mb-2"}>
-                    <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
+                    <h3 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
                       {group.title}
-                    </h4>
+                    </h3>
                     <div className="text-xs sm:text-sm leading-relaxed flex flex-wrap items-center gap-y-1">
                       {group.items.length > 0 ? (
                         renderServiceLinks(group.items, true)
@@ -380,16 +389,17 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
               const isCurrent = name.toLowerCase() === cityName.toLowerCase();
               return (
                 <span key={cityItem.id || name} className="inline-flex items-center">
-                  <span
+                  <button
+                    type="button"
                     onClick={() => handleCitySelect(cityItem)}
-                    className={`transition-colors cursor-pointer ${
+                    className={`bg-transparent border-0 p-0 transition-colors cursor-pointer ${
                       isCurrent
                         ? "text-orange-600 font-bold"
                         : "text-gray-700 hover:text-orange-600"
                     }`}
                   >
                     {name}
-                  </span>
+                  </button>
                   {idx < arr.length - 1 && <span className="ml-1.5 text-gray-400">|</span>}
                 </span>
               );

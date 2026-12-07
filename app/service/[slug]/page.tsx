@@ -1423,7 +1423,7 @@ const ACRepairLayout = () => {
                         id={`category-section-${tab.id}`}
                         className="scroll-mt-[210px]"
                       >
-                        <h3 className="text-base sm:text-2xl font-semibold text-gray-800 dark:text-white mb-3 sm:mb-4 pb-2 border-b border-gray-200">
+                        <h3 className="text-base sm:text-2xl font-bold text-gray-800 dark:text-white mb-3 sm:mb-4 pb-2 border-b border-gray-200">
                           {tab.name}
                         </h3>
                         <div className="space-y-4">
@@ -1568,7 +1568,7 @@ const ACRepairLayout = () => {
                                               ₹{subService.discountedPrice}
                                             </span>
 
-                                            {subService.originalPrice ? (
+                                            {subService.originalPrice > subService.discountedPrice ? (
                                               <span className="text-[11px] sm:text-xs text-gray-400 line-through">
                                                 ₹{subService.originalPrice}
                                               </span>
@@ -1991,7 +1991,7 @@ const ACRepairLayout = () => {
         {apiService?.description && apiService.description.trim() !== "" && (
           <div className="flex flex-col gap-2 my-6 sm:my-8">
             {!hasHeadingInDescription(apiService.description) && (
-              <h2 className="text-base sm:text-2xl font-bold sm:font-black text-gray-900 dark:text-white tracking-tight">
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
                 {getPrimaryHeading()}
               </h2>
             )}
@@ -2014,7 +2014,7 @@ const ACRepairLayout = () => {
         {/* Hiring Guide / When Should You Book Inspection (Shown in BOTH Mobile & Desktop) */}
         {apiService?.hiring_guide && apiService.hiring_guide.trim() !== "" && (
           <div className="flex flex-col gap-2 my-6 sm:my-8">
-            <h2 className="text-base sm:text-2xl font-bold sm:font-black text-gray-900 dark:text-white tracking-tight">
+            <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
               When Should You Book {apiService?.name || "AC Repair & Service"} in {currentCityName}?
             </h2>
 
@@ -2039,7 +2039,7 @@ const ACRepairLayout = () => {
 
       {/* "You may like our other services" (Shown in BOTH Mobile & Desktop) */}
       {((apiService?.related_services_data && apiService.related_services_data.length > 0) || (categoryServices && categoryServices.length > 0)) && (
-        <div className="block overflow-x-auto hide-scrollbar my-6 sm:my-10">
+        <div className="block overflow-x-auto hide-scrollbar my-6 sm:my-8">
           <DynamicCategorySection
             title="You may like our other services"
             viewType={2}
@@ -2055,7 +2055,7 @@ const ACRepairLayout = () => {
 
       {apiService?.need_from_you?.length > 0 && (
         <div className="max-w-7xl mx-auto mb-10 mt-10 px-4 sm:px-5 sm:hidden">
-          <h2 className="text-base font-bold text-gray-900 mb-3">
+          <h2 className="text-base sm:text-2xl font-bold text-gray-900 mb-3">
             What we will need from you
           </h2>
 
@@ -2245,11 +2245,11 @@ const ReviewsSection = ({ reviews, displayServices, apiService, onOpenReviewsMod
         />
 
         <div className="relative z-10">
-          <h2 className="text-lg md:block hidden md:text-2xl font-semibold text-white text-right mb-2 pt-4">
+          <h2 className="text-base sm:text-2xl md:block hidden font-bold text-white text-right mb-2 pt-4">
             What our Customers Say?
           </h2>
 
-          <h2 className="md:hidden block text-left pt-4 sm:pt-5 pb-2 font-bold text-base sm:text-lg">Reviews</h2>
+          <h2 className="md:hidden block text-left pt-4 sm:pt-5 pb-2 font-bold text-base sm:text-2xl">Reviews</h2>
 
           <div
             onClick={onOpenReviewsModal}
@@ -2559,7 +2559,7 @@ const BrandsSection = ({ brands, brandsRef, serviceName = "AC" }: any) => {
     .trim();
 
   return (
-    <div className="mx-auto relative w-full overflow-hidden my-8 sm:my-12">
+    <div className="mx-auto relative w-full overflow-hidden my-6 sm:my-8">
       <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-6">
         We covered {cleanServiceName || "AC"} Brand
       </h2>
@@ -2635,6 +2635,10 @@ const BrandsSection = ({ brands, brandsRef, serviceName = "AC" }: any) => {
         )}
       </div>
 
+      <p className="mt-3 sm:mt-4 text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+        All displayed brand names and logos remain the exclusive property of their respective owners and are referenced solely to identify the products we independently service. TASPro Company operates independently, with no affiliation, endorsement or service authorisation from any such brand.
+      </p>
+
       <style jsx>{`
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
@@ -2650,8 +2654,8 @@ const BrandsSection = ({ brands, brandsRef, serviceName = "AC" }: any) => {
 
 const FAQSection = ({ faqData, openIndex, toggleFAQ }: any) => {
   return (
-    <div className="mx-auto mt-5 sm:mt-10">
-      <h2 className="text-base sm:text-2xl font-bold sm:font-semibold text-gray-900 dark:text-white mb-2">
+    <div className="mx-auto my-6 sm:my-8">
+      <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2">
         Frequently Asked Questions (FAQ)
       </h2>
 
@@ -2693,7 +2697,7 @@ const MobilePhotos = ({ galleryImages }: any) => {
 
   return (
     <div className="max-w-7xl mx-auto mt-6 px-4 sm:px-5 sm:hidden">
-      <h2 className="text-base sm:text-xl font-bold text-gray-900 mb-3 sm:mb-5">Photos</h2>
+      <h2 className="text-base sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-5">Photos</h2>
 
       <div className="grid grid-cols-2 gap-5 items-start">
         <div className="flex flex-col gap-5">

@@ -119,10 +119,10 @@ export default function ServiceSection({
         <div className="flex flex-col lg:flex-row justify-between items-start gap-5 lg:gap-8">
           {/* Service Cards (Categories) - order-2 on mobile (below slider), order-1 on desktop (left side) */}
           <div className="w-full lg:w-[40%] xl:w-[35%] flex flex-col order-2 lg:order-1 mt-0">
-            <h2 className="text-sm sm:text-base lg:text-2xl font-black text-gray-900 dark:text-gray-100 mb-3 sm:mb-5 leading-tight text-left">
+            <h1 className="text-sm sm:text-base lg:text-2xl font-black text-gray-900 dark:text-gray-100 mb-3 sm:mb-5 leading-tight text-left">
               <span className="hidden sm:inline">How can we serve you<br />today?</span>
               <span className="sm:hidden font-extrabold text-base text-gray-900">How can we serve you today?</span>
-            </h2>
+            </h1>
 
             {/* Grid of Categories (max 6 items including >> button if hasMore) */}
             <div className="grid grid-cols-3 gap-2.5 sm:gap-x-3 sm:gap-y-4 xl:pb-0 sm:pb-10">
@@ -130,9 +130,10 @@ export default function ServiceSection({
                 const imageUrl = getCategoryImageUrl(service);
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={service.id || index}
-                    className="flex flex-col items-center cursor-pointer group"
+                    className="flex flex-col items-center cursor-pointer group w-full text-center bg-transparent border-0 p-0"
                     onClick={() => handleCategoryClick(service)}
                   >
                     <div className="w-full h-[74px] sm:h-28 bg-white sm:bg-gray-50 rounded-2xl flex items-center justify-center p-2.5 sm:p-4 shadow-2xs sm:shadow-sm border border-gray-100 group-hover:scale-105 transition-all duration-300 overflow-hidden relative">
@@ -142,7 +143,7 @@ export default function ServiceSection({
                         width={64}
                         height={64}
                         sizes="(max-width: 640px) 40px, 64px"
-                        priority={index < 6}
+                        priority={false}
                         fallbackSrc="/tas.logo.png"
                         className="w-10 h-10 sm:w-16 sm:h-16 object-contain group-hover:scale-105 transition-transform duration-300"
                         style={{ objectFit: "contain" }}
@@ -152,14 +153,15 @@ export default function ServiceSection({
                     <p className="mt-1.5 text-[11px] sm:text-sm font-semibold text-gray-800 dark:text-gray-300 text-center leading-tight line-clamp-2">
                       {service.name || service.title}
                     </p>
-                  </div>
+                  </button>
                 );
               })}
 
               {/* 6th Slot: >> (All Categories Button) only if more categories exist than 6 */}
               {hasMore && (
-                <div
-                  className="flex flex-col items-center cursor-pointer group"
+                <button
+                  type="button"
+                  className="flex flex-col items-center cursor-pointer group w-full text-center bg-transparent border-0 p-0"
                   onClick={() => setShowAllCategoriesModal(true)}
                 >
                   <div className="w-full h-[74px] sm:h-28 bg-white sm:bg-gray-50 rounded-2xl flex items-center justify-center p-2.5 sm:p-4 shadow-2xs sm:shadow-sm border border-gray-100 group-hover:scale-105 transition-all duration-300 overflow-hidden relative">
@@ -171,7 +173,7 @@ export default function ServiceSection({
                   <p className="mt-1.5 text-[11px] sm:text-sm font-bold text-primary dark:text-orange-400 text-center leading-tight">
                     All Categories
                   </p>
-                </div>
+                </button>
               )}
             </div>
           </div>
@@ -186,7 +188,7 @@ export default function ServiceSection({
                 return (
               <div
                 key={slide.id || index}
-                className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${index === activeSlide ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+                className={`absolute inset-0 ${mountSecondarySlides ? "transition-opacity duration-700 ease-in-out" : ""} ${index === activeSlide ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
                   }`}
               >
                 <SafeImage
@@ -212,9 +214,9 @@ export default function ServiceSection({
                     <div className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded bg-orange-500/90 text-white font-extrabold text-[8px] sm:text-[10px] uppercase tracking-wider mb-1 shadow-2xs">
                       <span>★ TASPRO VERIFIED</span>
                     </div>
-                    <h3 className="text-sm xs:text-base sm:text-2xl font-black text-white leading-tight drop-shadow-md">
+                    <h2 className="text-sm xs:text-base sm:text-2xl font-black text-white leading-tight drop-shadow-md">
                       {slide.title}
-                    </h3>
+                    </h2>
                     {slide.description && (
                       <p className="text-[10px] sm:text-sm text-gray-200 mt-0.5 drop-shadow-xs line-clamp-1 hidden xs:block">
                         {slide.description}

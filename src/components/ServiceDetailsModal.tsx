@@ -14,8 +14,8 @@ import {
   ShoppingCart,
   BarChart2,
 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import WarrantyModal from "@/components/WarrantyModal";
 import RateCardModal from "@/components/RateCardModal";
 import { useBooking } from "@/context/BookingContext";
@@ -34,6 +34,7 @@ export default function ServiceDetailsModal({
   service,
   onAdd,
 }: Props) {
+  const router = useRouter();
   const { cartItems, removeFromCart } = useBooking();
 
   const [showWarranty, setShowWarranty] = useState(false);
@@ -60,10 +61,12 @@ export default function ServiceDetailsModal({
     }
   };
 
-  const handleBottomAction = () => {
+  const handleViewCart = () => {
     if (quantity === 0) {
       onAdd();
     }
+    onClose();
+    router.push("/cart");
   };
 
   const cleanHtmlText = (html?: string) => {
@@ -136,11 +139,23 @@ export default function ServiceDetailsModal({
       0
   );
 
-  const originalPrice = Number(
+  const rawOriginalPrice = Number(
     service.originalPrice ||
       service.strike_price ||
-      (currentPrice ? Math.round(currentPrice * 1.15) : 0)
+      service.original_price ||
+      0
   );
+  const rawBasePrice = Number(service.base_price || 0);
+  const rawDiscountVal = Number(service.discount_value || 0);
+
+  const originalPrice =
+    rawOriginalPrice > currentPrice
+      ? rawOriginalPrice
+      : rawBasePrice > currentPrice
+      ? rawBasePrice
+      : rawDiscountVal > 0 && rawDiscountVal < 100 && currentPrice > 0
+      ? Math.round(currentPrice / (1 - rawDiscountVal / 100))
+      : currentPrice;
 
   const savingsAmount = Math.max(0, originalPrice - currentPrice);
   const savingsPercent =
@@ -277,35 +292,32 @@ export default function ServiceDetailsModal({
             tabIndex={0}
             className="overflow-y-auto overflow-x-hidden flex-1 p-0 modal-scrollable focus:outline-none"
           >
-            {/* 1️⃣ Hero Service Image (Replaced slider) */}
-            <div className="relative bg-gradient-to-b from-orange-50/40 via-slate-50/50 to-white pt-5 pb-3 sm:pt-6 sm:pb-4 px-4 text-center select-none overflow-hidden flex flex-col items-center justify-center">
+            {/* 1️⃣ Hero Service Image (Full Cover) */}
+            <div className="relative w-full h-48 sm:h-60 bg-gray-100 select-none overflow-hidden">
               {/* Category Badge */}
-              <div className="inline-block bg-orange-500 text-white text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3 py-0.5 rounded-full shadow-xs mb-2.5 sm:mb-3 tracking-wide max-w-[calc(100%-3rem)] sm:max-w-none truncate">
+              <div className="absolute top-3 left-3 z-20 inline-block bg-orange-500 text-white text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3 py-0.5 rounded-full shadow-xs tracking-wide max-w-[calc(100%-4rem)] truncate">
                 {categoryBadge}
               </div>
 
-              {/* Service Hero Image */}
-              <div className="w-full max-w-[240px] sm:max-w-[280px] h-32 sm:h-44 relative flex items-center justify-center py-1">
-                {imageSrc ? (
+              {imageSrc ? (
+                <img
+                  src={getImageUrl(imageSrc, "/tas.logo.png")}
+                  alt={title}
+                  className="w-full h-full object-cover"
+                  onError={(e: any) => {
+                    e.target.onerror = null;
+                    e.target.src = "/tas.logo.png";
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full bg-orange-50 flex items-center justify-center text-orange-500">
                   <img
-                    src={getImageUrl(imageSrc, "/tas.logo.png")}
+                    src="/tas.logo.png"
                     alt={title}
-                    className="max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
-                    onError={(e: any) => {
-                      e.target.onerror = null;
-                      e.target.src = "/tas.logo.png";
-                    }}
+                    className="max-h-20 max-w-20 object-contain"
                   />
-                ) : (
-                  <div className="h-28 w-28 bg-orange-50 rounded-2xl flex flex-col items-center justify-center text-orange-500 border border-orange-100">
-                    <img
-                      src="/tas.logo.png"
-                      alt={title}
-                      className="max-h-16 max-w-16 object-contain"
-                    />
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* 2️⃣ Feature Highlights Bar */}
@@ -418,9 +430,10 @@ export default function ServiceDetailsModal({
               </button>
 
               {/* 5️⃣ Warranty Box */}
-              <div
+              <button
+                type="button"
                 onClick={() => setShowWarranty(true)}
-                className="rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50/70 to-indigo-50/40 border border-sky-100 p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 cursor-pointer hover:border-sky-200 transition-all shadow-2xs"
+                className="w-full text-left rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50/70 to-indigo-50/40 border border-sky-100 p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 cursor-pointer hover:border-sky-200 transition-all shadow-2xs group"
               >
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                   <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
@@ -433,7 +446,10 @@ export default function ServiceDetailsModal({
                     {warrantyDesc}
                   </p>
                 </div>
-              </div>
+                <span className="text-sky-600 font-black text-base shrink-0 group-hover:translate-x-0.5 transition-transform">
+                  ›
+                </span>
+              </button>
 
               {/* 6️⃣ Service Overview */}
               <div className="pt-1 space-y-2.5">
@@ -679,15 +695,14 @@ export default function ServiceDetailsModal({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <Link href="/cart">
-                  <button
-                    onClick={handleBottomAction}
-                    className="bg-orange-500 hover:bg-orange-600 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-all active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                  >
-                    <ShoppingCart className="w-4 h-4" />
-                    <span>View Cart →</span>
-                  </button>
-                </Link>
+                <button
+                  type="button"
+                  onClick={handleViewCart}
+                  className="bg-orange-500 hover:bg-orange-600 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-all active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <ShoppingCart className="w-4 h-4" />
+                  <span>View Cart →</span>
+                </button>
               </div>
             </div>
           </div>

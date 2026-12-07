@@ -1,16 +1,18 @@
 import HomeClient from "@/components/HomeClient";
+import FeatureSection from "@/components/FeatureSection";
+import DownloadApp from "@/components/DownloadApp";
 import { API_BASE_URL } from "@/config/api";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
-async function fetchJsonWithTimeout(url: string, timeoutMs = 4000) {
+async function fetchJsonWithTimeout(url: string, timeoutMs = 2000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
+      next: { revalidate: 300 },
     });
     if (!res.ok) return null;
     return await res.json();
@@ -54,8 +56,10 @@ export default async function Home() {
   const initialCities =
     Array.isArray(citiesJson?.data) && citiesJson.data.length > 0
       ? citiesJson.data.map((c: any) => ({
+          id: c.id,
           name: c.name,
           state: c.state?.name || "Chhattisgarh",
+          state_id: c.state_id,
         }))
       : [];
 
@@ -65,6 +69,8 @@ export default async function Home() {
       initialServicesData={initialServicesData}
       initialCategoriesData={initialCategoriesData}
       initialCities={initialCities}
+      featureSection={<FeatureSection />}
+      downloadApp={<DownloadApp />}
     />
   );
 }

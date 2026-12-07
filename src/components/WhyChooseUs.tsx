@@ -170,7 +170,7 @@
 
 // export default WhyChooseUs;
 
-import { Shield, Eye, CheckCircle, Award, Wallet, Layers } from "lucide-react";
+import Image from "next/image";
 import LayoutContainer from "./LayoutContainer";
 
 const features = [
@@ -277,13 +277,12 @@ const WhyChooseUs = ({ data }: { data?: any[] }) => {
                 className="flex items-start gap-4"
               >
                 <div className="flex-shrink-0 mt-1">
-                  <img
+                  <Image
                     src={feature.image}
                     alt={feature.title}
                     width={40}
                     height={40}
-                    loading="lazy"
-                    decoding="async"
+                    sizes="40px"
                     className="w-8 h-8 sm:w-10 sm:h-10 object-contain"
                   />
                 </div>

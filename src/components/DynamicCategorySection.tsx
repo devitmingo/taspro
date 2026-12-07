@@ -97,8 +97,10 @@ export default function DynamicCategorySection({
           {canScroll && (
             <div className="hidden md:flex items-center gap-2">
               <button
+                type="button"
                 onClick={scrollLeft}
                 disabled={atStart}
+                aria-label={`Scroll ${title} left`}
                 className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs ${
                   atStart
                     ? "border-gray-200 text-gray-300 cursor-not-allowed"
@@ -108,8 +110,10 @@ export default function DynamicCategorySection({
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
+                type="button"
                 onClick={scrollRight}
                 disabled={atEnd}
+                aria-label={`Scroll ${title} right`}
                 className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs ${
                   atEnd
                     ? "border-gray-200 text-gray-300 cursor-not-allowed"

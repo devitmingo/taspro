@@ -2,7 +2,6 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { Avatar, AvatarFallback, AvatarImage } from "@radix-ui/react-avatar";
 import {
   Search,
   MapPin,
@@ -23,11 +22,12 @@ import {
   Navigation,
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import dynamic from "next/dynamic";
 import { API_BASE_URL, API_HOST_URL, getImageUrl, GOOGLE_MAPS_API_KEY } from "@/config/api";
-import { SERVICES_DATA } from "@/data/services";
+import { SEARCH_SEED_ITEMS } from "@/data/searchSeed";
 import { useBooking } from "@/context/BookingContext";
 
 const AuthModal = dynamic(() => import("./AuthModal"), { ssr: false });
@@ -381,19 +381,12 @@ const Header = () => {
     return citiesFetchPromiseRef.current;
   };
 
-  // Defer city/state dropdown fetch cleanly until dropdown opens or browser becomes idle
+  // Fetch master cities & states lazily only when the user opens the location dropdown
   useEffect(() => {
     if (isLocationOpen) {
       ensureMasterCitiesLoaded();
     }
   }, [isLocationOpen]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      ensureMasterCitiesLoaded();
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, []);
 
   // Click outside listener for location dropdown & search dropdown
   useEffect(() => {
@@ -423,29 +416,7 @@ const Header = () => {
 
   // Seed search locally on mount, and only call /services API when user opens/uses search
   useEffect(() => {
-    const baseItems: any[] = [];
-    SERVICES_DATA.forEach((s) => {
-      baseItems.push({
-        id: s.id,
-        name: s.name,
-        category: s.category || "Service",
-        slug: s.slug,
-      });
-      if (s.types) {
-        s.types.forEach((t) => {
-          if (t.subServices) {
-            t.subServices.forEach((sub) => {
-              baseItems.push({
-                id: sub.id,
-                name: sub.name,
-                category: s.name,
-                slug: s.slug,
-              });
-            });
-          }
-        });
-      }
-    });
+    const baseItems: any[] = [...SEARCH_SEED_ITEMS];
 
     const locKey = `${currentState}|${currentCity}`;
     if (!isSearchOpen && searchQuery.trim() === "") {
@@ -681,7 +652,7 @@ const Header = () => {
             <div className="flex items-center gap-2 min-w-0">
               <Link href="/" className="shrink-0" title="TASpro Home">
                 <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200/70 p-1 flex items-center justify-center shadow-2xs">
-                  <img src="/tas.logo.png" alt="TASpro" className="w-full h-full object-contain" />
+                  <Image src="/tas.logo.png" alt="TASpro" width={28} height={28} sizes="28px" className="w-full h-full object-contain" />
                 </div>
               </Link>
 
@@ -969,7 +940,7 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center gap-2 w-40 sm:w-44 relative shrink-0">
             <Link href="/" className="block">
-              <img src="/tas.logo.png" alt="TASpro Company" className="w-full h-auto object-contain" />
+              <Image src="/tas.logo.png" alt="TASpro Company" width={176} height={52} sizes="176px" className="w-full h-auto object-contain" />
             </Link>
           </div>
 
@@ -1147,12 +1118,12 @@ const Header = () => {
             </div>
 
             {/* Wishlist */}
-            <Link href="/wishlist" className="shrink-0">
+            <Link href="/wishlist" className="shrink-0" aria-label="Wishlist">
               <Heart className="w-6 h-6 text-gray-800 hover:text-orange-500 transition-colors" />
             </Link>
 
             {/* Notification */}
-            <Link href="/notifications" className="relative shrink-0">
+            <Link href="/notifications" className="relative shrink-0" aria-label="Notifications">
               <Bell className="w-6 h-6 text-gray-800 hover:text-orange-500 transition-colors" />
               {notificationCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">

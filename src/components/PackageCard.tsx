@@ -27,6 +27,7 @@ const PackageCard = ({ title, subtitle, image, onBook }: PackageCardProps) => {
         src={image}
         alt={title}
         fill
+        sizes="382px"
         className="object-cover transition-transform duration-500 group-hover:scale-105"
         style={{
           objectFit: 'cover',

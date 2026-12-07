@@ -49,6 +49,7 @@ const ServiceCard = ({
           src={image}
           width={287}
           height={150}
+          sizes="287px"
           alt={title}
           fill
           className="object-cover"

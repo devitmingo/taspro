@@ -98,7 +98,7 @@ const MajorServices = ({ data }: { data?: any[] }) => {
   return (
     <section className="py-5 bg-white dark:bg-gray-900">
       <ResponsiveContainer>
-        <h2 className="text-base sm:text-2xl font-semibold text-gray-900 dark:text-gray-200 mb-2">
+        <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-gray-200 mb-2">
           Major Services
         </h2>
 
@@ -161,7 +161,9 @@ const MajorServices = ({ data }: { data?: any[] }) => {
 
           {canScroll && !atStart && (
             <button
+              type="button"
               onClick={scrollLeft}
+              aria-label="Scroll major services left"
               className="absolute left-[-12px] top-1/2 -translate-y-1/2 w-10 h-10 bg-white border border-orange-500 rounded-full hidden md:flex items-center justify-center z-10 text-orange-500"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -170,7 +172,9 @@ const MajorServices = ({ data }: { data?: any[] }) => {
 
           {canScroll && !atEnd && (
             <button
+              type="button"
               onClick={scrollRight}
+              aria-label="Scroll major services right"
               className="absolute right-[-12px] top-1/2 -translate-y-1/2 w-10 h-10 bg-white border border-orange-500 rounded-full hidden md:flex items-center justify-center z-10 text-orange-500"
             >
               <ChevronRight className="w-5 h-5" />

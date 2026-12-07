@@ -1,5 +1,4 @@
-"use client";
-
+import Image from "next/image";
 import LayoutContainer from "./LayoutContainer";
 import { Calendar, MapPin, Percent, Headphones } from "lucide-react";
 
@@ -61,7 +60,7 @@ const DownloadApp = () => {
                     className="inline-block hover:opacity-90 transition-opacity"
                   >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg"
+                      src="/icons/google-play-badge.svg"
                       alt="Get it on Google Play"
                       width={135}
                       height={40}
@@ -78,7 +77,7 @@ const DownloadApp = () => {
                     className="inline-block hover:opacity-90 transition-opacity"
                   >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg"
+                      src="/icons/app-store-badge.svg"
                       alt="Download on the App Store"
                       width={120}
                       height={40}
@@ -93,13 +92,12 @@ const DownloadApp = () => {
 
                 <div className="hidden sm:flex flex-col items-center">
                   <div className="bg-white p-2 rounded-2xl shadow-lg border border-white/20">
-                    <img
-                      src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://taspro.in"
+                    <Image
+                      src="/scan.png"
                       alt="Scan QR Code"
                       width={72}
                       height={72}
-                      loading="lazy"
-                      decoding="async"
+                      sizes="72px"
                       className="w-16 h-16 sm:w-18 sm:h-18"
                     />
                   </div>
@@ -121,7 +119,7 @@ const DownloadApp = () => {
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#17171C] border border-neutral-800 flex items-center justify-center text-[#f97316] mb-2 sm:mb-2.5 shadow-inner">
                       <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-[#f97316]" />
                     </div>
-                    <h4 className="text-white text-xs sm:text-sm font-bold tracking-tight">{title}</h4>
+                    <h3 className="text-white text-xs sm:text-sm font-bold tracking-tight">{title}</h3>
                     <p className="text-gray-400 text-[11px] sm:text-xs leading-snug">
                       {description}
                     </p>
@@ -140,13 +138,12 @@ const DownloadApp = () => {
 
               {/* Crystal clear 3D Phone Mockup */}
               <div className="relative z-10 flex items-center justify-center h-full py-2">
-                <img
+                <Image
                   src="/download-phone-taspro.png"
                   alt="TASpro App Mockup"
                   width={230}
                   height={340}
-                  loading="lazy"
-                  decoding="async"
+                  sizes="(max-width: 640px) 160px, 230px"
                   className="w-auto h-48 sm:h-80 lg:h-[340px] max-h-[360px] object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)] select-none"
                 />
               </div>

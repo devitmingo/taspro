@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import ServiceSection from "@/components/ServiceSection";
-import FeatureSection from "@/components/FeatureSection";
 import DynamicCategorySection from "@/components/DynamicCategorySection";
 import axios from "axios";
 import { API_BASE_URL } from "@/config/api";
@@ -13,7 +12,6 @@ import { useEffect, useState, useCallback } from "react";
 
 const MajorServices = dynamic(() => import("@/components/MajorServices"));
 const WhyChooseUs = dynamic(() => import("@/components/WhyChooseUs"));
-const DownloadApp = dynamic(() => import("@/components/DownloadApp"));
 const ServiceReels = dynamic(() => import("@/components/ServiceReels"));
 const ServicesSection = dynamic(() => import("@/components/ServicesSection"));
 const NoServiceModal = dynamic(() => import("@/components/NoServiceModal"), { ssr: false });
@@ -30,6 +28,8 @@ interface HomeClientProps {
   initialServicesData?: any[];
   initialCategoriesData?: any[];
   initialCities?: any[];
+  featureSection?: React.ReactNode;
+  downloadApp?: React.ReactNode;
 }
 
 export default function HomeClient({
@@ -37,6 +37,8 @@ export default function HomeClient({
   initialServicesData = [],
   initialCategoriesData = [],
   initialCities = [],
+  featureSection = null,
+  downloadApp = null,
 }: HomeClientProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -260,7 +262,7 @@ export default function HomeClient({
           skipCategoryFetch={true}
         />
 
-        <FeatureSection />
+        {featureSection}
 
         {/* Dynamic Category Sections based on View Type set in Admin Panel */}
         {categoriesData && categoriesData.length > 0 ? (
@@ -349,13 +351,14 @@ export default function HomeClient({
         <MajorServices data={dashboardData?.major_services || []} />
 
         <WhyChooseUs data={dashboardData?.why_choose_us || []} />
-        <DownloadApp />
+        {downloadApp}
         <ServiceReels data={dashboardData?.reels || []} />
         <div className="sm:block hidden">
           <ServicesSection
             data={servicesApiData}
             dashboardData={dashboardData}
             categories={categoriesData.length > 0 ? categoriesData : (dashboardData?.categories || [])}
+            initialCities={availableCitiesList}
           />
         </div>
       </main>

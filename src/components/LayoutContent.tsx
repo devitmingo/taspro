@@ -1,6 +1,3 @@
-"use client";
-
-import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingContactButton from "@/components/FloatingContactButton";
@@ -11,10 +8,6 @@ export default function LayoutContent({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-
-  const isHomePage = pathname === "/";
-
   return (
     <>
       {/* HEADER */}
