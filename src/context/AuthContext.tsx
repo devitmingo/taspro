@@ -16,7 +16,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 // }
 
 
-import axios from 'axios';
+import { httpGet } from '@/lib/httpGet';
 import { API_BASE_URL } from '@/config/api';
 
 interface User {
@@ -65,13 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Sync fresh profile data from backend if token exists
       const token = localStorage.getItem('token');
       if (token && token !== 'null' && token !== 'undefined') {
-        axios
-          .get(`${API_BASE_URL}/customers/profile`, {
-            headers: {
-              Accept: 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-          })
+        httpGet(`${API_BASE_URL}/customers/profile`, {
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        })
           .then((res) => {
             if (res.data?.status && res.data?.data) {
               const u = res.data.data;

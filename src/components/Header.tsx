@@ -24,7 +24,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState, useRef } from "react";
-import axios from "axios";
+import { httpGet } from "@/lib/httpGet";
 import dynamic from "next/dynamic";
 import { API_BASE_URL, API_HOST_URL, getImageUrl, GOOGLE_MAPS_API_KEY } from "@/config/api";
 import { SEARCH_SEED_ITEMS } from "@/data/searchSeed";
@@ -102,7 +102,7 @@ const Header = () => {
           return;
         }
 
-        const res = await axios.get(`${API_BASE_URL}/customers/notifications`, {
+        const res = await httpGet(`${API_BASE_URL}/customers/notifications`, {
           headers: {
             Accept: "application/json",
             Authorization: `Bearer ${token}`,
@@ -317,8 +317,8 @@ const Header = () => {
     citiesFetchPromiseRef.current = (async () => {
       try {
         const [statesRes, citiesRes] = await Promise.all([
-          axios.get(`${API_BASE_URL}/states`),
-          axios.get(`${API_BASE_URL}/cities`),
+          httpGet(`${API_BASE_URL}/states`),
+          httpGet(`${API_BASE_URL}/cities`),
         ]);
 
         const statesData = statesRes.data?.data || [];
@@ -431,7 +431,7 @@ const Header = () => {
       const allItems: any[] = [...baseItems];
 
       try {
-        const res = await axios.get(`${API_BASE_URL}/services`, {
+        const res = await httpGet(`${API_BASE_URL}/services`, {
           params: { state_name: currentState, city_name: currentCity },
         });
         if (res.data?.data && Array.isArray(res.data.data)) {
@@ -564,7 +564,7 @@ const Header = () => {
     try {
       const token = localStorage.getItem("token");
       if (token) {
-        await axios.get(`${API_BASE_URL}/customers/logout`, {
+        await httpGet(`${API_BASE_URL}/customers/logout`, {
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: "application/json",

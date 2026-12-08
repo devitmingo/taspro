@@ -3,8 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 
 import { Providers } from "./providers";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
+import { LazyToaster } from "@/components/ui/LazyToaster";
 import LayoutContent from "@/components/LayoutContent";
 
 const inter = Inter({
@@ -57,8 +56,7 @@ export default function RootLayout({
         <Providers>
           <LayoutContent>{children}</LayoutContent>
 
-          <Toaster />
-          <Sonner />
+          <LazyToaster />
         </Providers>
       </body>
     </html>

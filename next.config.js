@@ -3,6 +3,7 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
   experimental: {
+    inlineCss: true,
     optimizePackageImports: [
       "lucide-react",
       "@radix-ui/react-accordion",

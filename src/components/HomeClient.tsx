@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import ServiceSection from "@/components/ServiceSection";
 import DynamicCategorySection from "@/components/DynamicCategorySection";
-import axios from "axios";
+import ServicesSection from "@/components/ServicesSection";
+import { httpGet } from "@/lib/httpGet";
 import { API_BASE_URL } from "@/config/api";
 
 import { useRouter } from "next/navigation";
@@ -13,7 +14,6 @@ import { useEffect, useState, useCallback } from "react";
 const MajorServices = dynamic(() => import("@/components/MajorServices"));
 const WhyChooseUs = dynamic(() => import("@/components/WhyChooseUs"));
 const ServiceReels = dynamic(() => import("@/components/ServiceReels"));
-const ServicesSection = dynamic(() => import("@/components/ServicesSection"));
 const NoServiceModal = dynamic(() => import("@/components/NoServiceModal"), { ssr: false });
 
 const DEFAULT_CITIES = [
@@ -29,6 +29,7 @@ interface HomeClientProps {
   initialCategoriesData?: any[];
   initialCities?: any[];
   featureSection?: React.ReactNode;
+  whyChooseUs?: React.ReactNode;
   downloadApp?: React.ReactNode;
 }
 
@@ -38,6 +39,7 @@ export default function HomeClient({
   initialCategoriesData = [],
   initialCities = [],
   featureSection = null,
+  whyChooseUs = null,
   downloadApp = null,
 }: HomeClientProps) {
   const router = useRouter();
@@ -66,7 +68,7 @@ export default function HomeClient({
 
     const fetchCities = async () => {
       try {
-        const res = await axios.get(`${API_BASE_URL}/cities`, { timeout: 15000 });
+        const res = await httpGet(`${API_BASE_URL}/cities`, { timeout: 15000 });
         if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
           const list = res.data.data.map((c: any) => ({
             name: c.name,
@@ -91,7 +93,7 @@ export default function HomeClient({
       }
 
       const [dashRes, servRes, catRes] = await Promise.allSettled([
-        axios.get(`${API_BASE_URL}/customers/dashboard`, {
+        httpGet(`${API_BASE_URL}/customers/dashboard`, {
           params: {
             state,
             city,
@@ -103,14 +105,14 @@ export default function HomeClient({
           headers,
           timeout: 15000,
         }),
-        axios.get(`${API_BASE_URL}/services`, {
+        httpGet(`${API_BASE_URL}/services`, {
           params: {
             state_name: state,
             city_name: city,
           },
           timeout: 15000,
         }),
-        axios.get(`${API_BASE_URL}/service-categories`, { timeout: 15000 }),
+        httpGet(`${API_BASE_URL}/service-categories`, { timeout: 15000 }),
       ]);
 
       let categories: any[] = [];
@@ -354,17 +356,27 @@ export default function HomeClient({
           </>
         )}
 
-        <div className="cv-auto">
-          <MajorServices data={dashboardData?.major_services || []} />
-        </div>
+        {Array.isArray(dashboardData?.major_services) && dashboardData.major_services.length > 0 && (
+          <div className="cv-auto">
+            <MajorServices data={dashboardData.major_services} />
+          </div>
+        )}
 
-        <div className="cv-auto">
-          <WhyChooseUs data={dashboardData?.why_choose_us || []} />
-        </div>
+        {dashboardData !== initialDashboardData ? (
+          Array.isArray(dashboardData?.why_choose_us) && dashboardData.why_choose_us.length > 0 && (
+            <div className="cv-auto">
+              <WhyChooseUs data={dashboardData.why_choose_us} />
+            </div>
+          )
+        ) : (
+          whyChooseUs && <div className="cv-auto">{whyChooseUs}</div>
+        )}
         <div className="cv-auto">{downloadApp}</div>
-        <div className="cv-auto">
-          <ServiceReels data={dashboardData?.reels || []} />
-        </div>
+        {Array.isArray(dashboardData?.reels) && dashboardData.reels.length > 0 && (
+          <div className="cv-auto">
+            <ServiceReels data={dashboardData.reels} />
+          </div>
+        )}
         <div className="sm:block hidden cv-auto">
           <ServicesSection
             data={servicesApiData}

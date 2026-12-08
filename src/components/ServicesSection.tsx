@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import axios from "axios";
+import { httpGet } from "@/lib/httpGet";
 import { API_BASE_URL } from "@/config/api";
 import LayoutContainer from "./LayoutContainer";
 
@@ -140,7 +140,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
 
     const fetchCities = async () => {
       try {
-        const res = await axios.get(`${API_BASE_URL}/cities`);
+        const res = await httpGet(`${API_BASE_URL}/cities`);
         if (res.data?.status && Array.isArray(res.data?.data) && res.data.data.length > 0) {
           setServingCities(res.data.data);
         }
@@ -182,7 +182,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
 
     const fetchCategories = async () => {
       try {
-        const res = await axios.get(`${API_BASE_URL}/service-categories`);
+        const res = await httpGet(`${API_BASE_URL}/service-categories`);
         if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
           setFetchedCategories(res.data.data);
         }
@@ -205,7 +205,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
 
     const fetchServices = async () => {
       try {
-        const res = await axios.get(`${API_BASE_URL}/services`, {
+        const res = await httpGet(`${API_BASE_URL}/services`, {
           params: {
             state_name: stateName,
             city_name: cityName,

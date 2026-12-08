@@ -1,6 +1,7 @@
 import HomeClient from "@/components/HomeClient";
 import FeatureSection from "@/components/FeatureSection";
 import DownloadApp from "@/components/DownloadApp";
+import WhyChooseUs from "@/components/WhyChooseUs";
 import { API_BASE_URL } from "@/config/api";
 
 export const revalidate = 300;
@@ -48,6 +49,10 @@ export default async function Home() {
     initialServicesData = rawDashboardData.appliance_repair_services;
   }
 
+  const whyChooseUsItems = Array.isArray(rawDashboardData?.why_choose_us)
+    ? rawDashboardData.why_choose_us
+    : [];
+
   // Strip legacy duplicated service blocks from the RSC flight payload when categories already embed services
   let initialDashboardData = rawDashboardData;
   if (
@@ -61,6 +66,7 @@ export default async function Home() {
       cleaning_packages: _p,
       handyman_services: _h,
       support_data: _s,
+      why_choose_us: _w,
       ...rest
     } = rawDashboardData;
     initialDashboardData = rest;
@@ -82,6 +88,7 @@ export default async function Home() {
       initialServicesData={initialServicesData}
       initialCities={initialCities}
       featureSection={<FeatureSection />}
+      whyChooseUs={<WhyChooseUs data={whyChooseUsItems} />}
       downloadApp={<DownloadApp />}
     />
   );

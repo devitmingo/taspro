@@ -9,7 +9,7 @@ const ApplianceModal = dynamic(() => import("./ApplianceModal"), { ssr: false })
 import LayoutContainer from "./LayoutContainer";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 
-import axios from "axios";
+import { httpGet } from "@/lib/httpGet";
 
 import { API_BASE_URL, getImageUrl } from "@/config/api";
 
@@ -76,8 +76,7 @@ export default function ServiceSection({
     if (Array.isArray(data) && data.length > 0) {
       setCategoriesList(data);
     } else if (!skipCategoryFetch) {
-      axios
-        .get(`${API_BASE_URL}/service-categories`)
+      httpGet(`${API_BASE_URL}/service-categories`)
         .then((res) => {
           if (res.data?.status && Array.isArray(res.data?.data) && res.data.data.length > 0) {
             setCategoriesList(res.data.data);
@@ -91,11 +90,11 @@ export default function ServiceSection({
 
   useEffect(() => {
     if (sliderList.length <= 1) return;
-    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 2500);
+    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 4500);
     const interval = setInterval(() => {
       setMountSecondarySlides(true);
       setActiveSlide((prev) => (prev + 1) % sliderList.length);
-    }, 4000);
+    }, 4500);
     return () => {
       clearTimeout(mountTimer);
       clearInterval(interval);
