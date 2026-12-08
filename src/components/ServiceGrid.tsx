@@ -24,7 +24,7 @@ export default function ServiceGrid() {
   return (
     <section className="bg-black py-[60px]">
       <LayoutContainer className="text-center">
-        <h2 className="text-[32px] font-bold text-white mb-[30px]">
+        <h2 className="text-base sm:text-2xl font-bold text-white mb-[30px]">
           Appliances Repair & Service
         </h2>
 

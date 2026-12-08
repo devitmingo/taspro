@@ -52,7 +52,7 @@ export default function BookingConfirmation() {
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2">
             Booking Confirmed!
           </h1>
           <p className="text-gray-600 mb-4">
@@ -73,7 +73,7 @@ export default function BookingConfirmation() {
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           {/* Booking Summary */}
           <div className="bg-white rounded-xl shadow-md p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-4">
+            <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-4">
               Booking Summary
             </h2>
 
@@ -105,7 +105,7 @@ export default function BookingConfirmation() {
 
           {/* Service Details */}
           <div className="bg-white rounded-xl shadow-md p-6">
-            <h2 className="text-lg font-bold text-gray-900 mb-4">
+            <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-4">
               Service Details
             </h2>
 
@@ -156,7 +156,7 @@ export default function BookingConfirmation() {
 
         {/* What's Next */}
         <div className="bg-white rounded-xl shadow-md p-6 mb-8">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">What's Next?</h2>
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-4">What's Next?</h2>
 
           <div className="space-y-4">
             <div className="flex gap-4">

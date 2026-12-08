@@ -2,7 +2,9 @@ export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "https://app.tasprocompany.in/api";
 
 export const API_HOST_URL = API_BASE_URL.replace(/\/api\/?$/, "");
-export const LIVE_MEDIA_BASE_URL = API_HOST_URL;
+export const LIVE_MEDIA_BASE_URL = (
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL || API_HOST_URL
+).replace(/\/$/, "");
 
 export const BASE_URL = API_BASE_URL;
 
@@ -59,16 +61,16 @@ export const getImageUrl = (src?: string | null, fallback = "/tas.logo.png"): st
       return src.replace(/^http:\/\//, "https://");
     }
     if (
-      API_HOST_URL.includes("tasprocompany.in") &&
+      LIVE_MEDIA_BASE_URL.includes("tasprocompany.in") &&
       (src.includes("127.0.0.1:8000") || src.includes("localhost:8000"))
     ) {
-      return src.replace(/^http:\/\/(?:127\.0\.0\.1|localhost):8000/, API_HOST_URL);
+      return src.replace(/^http:\/\/(?:127\.0\.0\.1|localhost):8000/, LIVE_MEDIA_BASE_URL);
     }
     if (
-      (API_HOST_URL.includes("127.0.0.1") || API_HOST_URL.includes("localhost")) &&
+      (LIVE_MEDIA_BASE_URL.includes("127.0.0.1") || LIVE_MEDIA_BASE_URL.includes("localhost")) &&
       src.includes("tasprocompany.in/storage/")
     ) {
-      return src.replace(/https?:\/\/(?:app\.)?tasprocompany\.in/, API_HOST_URL);
+      return src.replace(/https?:\/\/(?:app\.)?tasprocompany\.in/, LIVE_MEDIA_BASE_URL);
     }
     return src;
   }
@@ -76,7 +78,7 @@ export const getImageUrl = (src?: string | null, fallback = "/tas.logo.png"): st
   // Relative storage paths or bare filenames
   const cleanPath = src.startsWith("/") ? src : `/${src}`;
   if (cleanPath.startsWith("/storage/")) {
-    return `${API_HOST_URL}${cleanPath}`;
+    return `${LIVE_MEDIA_BASE_URL}${cleanPath}`;
   }
 
   // If bare filename without folder, resolve to appropriate storage directory
@@ -88,12 +90,12 @@ export const getImageUrl = (src?: string | null, fallback = "/tas.logo.png"): st
       "hindware.png", "ifb.png", "kent.png", "orient.png", "sony.png"
     ];
     if (BRAND_FILES.includes(src)) {
-      return `${API_HOST_URL}/storage/covered-brands/${src}`;
+      return `${LIVE_MEDIA_BASE_URL}/storage/covered-brands/${src}`;
     }
-    return `${API_HOST_URL}/storage/service-issues/${src}`;
+    return `${LIVE_MEDIA_BASE_URL}/storage/service-issues/${src}`;
   }
 
-  return `${API_HOST_URL}/storage${cleanPath}`;
+  return `${LIVE_MEDIA_BASE_URL}/storage${cleanPath}`;
 };
 
 export default API_BASE_URL;

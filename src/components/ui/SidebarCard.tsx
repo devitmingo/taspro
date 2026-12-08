@@ -40,7 +40,7 @@ export default function SidebarCard({
 
       {/* Content */}
       <div className="z-20 mt-10 py-20">
-        <h4 className="font-semibold text-[25px] max-w-[180px]">{title}</h4>
+        <h4 className="font-bold text-lg sm:text-xl max-w-[180px]">{title}</h4>
 
         {buttonText && (
           <button

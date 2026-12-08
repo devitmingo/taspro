@@ -28,9 +28,10 @@ export const SubServiceCard: React.FC<SubServiceCardProps> = ({
   discountedPrice,
   onAdd,
 }) => {
-  const discount = Math.round(
-    ((originalPrice - discountedPrice) / originalPrice) * 100
-  );
+  const discount =
+    originalPrice > discountedPrice && originalPrice > 0
+      ? Math.round(((originalPrice - discountedPrice) / originalPrice) * 100)
+      : 0;
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow">
@@ -61,15 +62,19 @@ export const SubServiceCard: React.FC<SubServiceCardProps> = ({
           </div>
 
           <div className="flex items-center gap-3 mb-3">
-            <span className="text-sm text-gray-500 line-through">
-              ₹{originalPrice}
-            </span>
+            {originalPrice > discountedPrice && (
+              <span className="text-sm text-gray-500 line-through">
+                ₹{originalPrice}
+              </span>
+            )}
             <span className="text-lg font-bold text-green-600">
               ₹{discountedPrice}
             </span>
-            <span className="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">
-              {discount}% OFF
-            </span>
+            {discount > 0 && (
+              <span className="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">
+                {discount}% OFF
+              </span>
+            )}
           </div>
 
           <button

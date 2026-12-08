@@ -93,19 +93,16 @@ const HomePopup = () => {
         </button>
 
         {/* Header */}
-        <h2 
-          className="font-bold text-center mb-4"
-          style={{
-            fontSize: '26px',
-            color: '#FF6A00'
-          }}
+        <h2
+          className="text-lg sm:text-xl font-bold text-center mb-4"
+          style={{ color: '#FF6A00' }}
         >
           Appliance Repair & Service
         </h2>
 
         {/* Description */}
-        <p 
-          className="text-gray-600 text-center mb-6 mx-auto"
+        <p
+          className="text-xs sm:text-sm text-gray-600 text-center mb-6 mx-auto"
           style={{ maxWidth: '80%' }}
         >
           Professional repair services for all your home appliances. Expert technicians at your service.

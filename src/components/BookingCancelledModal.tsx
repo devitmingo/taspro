@@ -36,7 +36,7 @@ const BookingCancelledModal = ({ onClose }: Props) => {
         </div>
 
         {/* Text */}
-        <h2 className="text-[22px] font-semibold text-orange-500 mb-2">
+        <h2 className="text-lg sm:text-xl font-bold text-orange-500 mb-2">
           Booking Canceled
         </h2>
 

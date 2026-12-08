@@ -45,35 +45,27 @@ export default function MyCoupon({ setActiveView }: Props) {
       setLoading(true);
       const token =
         typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const headers = token
-        ? { Authorization: `Bearer ${token}`, Accept: "application/json" }
-        : { Accept: "application/json" };
+      const hasToken = token && token !== "null" && token !== "undefined";
 
-      const res = await axios.get(`${API_BASE_URL}/coupons`, { headers });
+      if (!hasToken) {
+        setCoupons([]);
+        return;
+      }
+
+      const res = await axios.get(`${API_BASE_URL}/customers/coupons`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+      });
       if (res.data?.status && Array.isArray(res.data.data)) {
         setCoupons(res.data.data);
       } else {
         setCoupons([]);
       }
     } catch (error) {
-      console.log("Failed to fetch coupons:", error);
-      try {
-        const token = localStorage.getItem("token");
-        const res = await axios.get(`${API_BASE_URL}/customers/coupons`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/json",
-          },
-        });
-        if (res.data?.status && Array.isArray(res.data.data)) {
-          setCoupons(res.data.data);
-        } else {
-          setCoupons([]);
-        }
-      } catch (err) {
-        console.log("Customer coupons fallback failed:", err);
-        setCoupons([]);
-      }
+      console.log("Failed to fetch customer coupons:", error);
+      setCoupons([]);
     } finally {
       setLoading(false);
     }
@@ -104,7 +96,7 @@ export default function MyCoupon({ setActiveView }: Props) {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">
               My Coupons
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">
@@ -154,7 +146,7 @@ export default function MyCoupon({ setActiveView }: Props) {
               No Coupons Available Right Now
             </h3>
             <p className="text-xs text-gray-500 max-w-md mx-auto">
-              Check back frequently! We regularly release festive deals, seasonal discounts and special loyalty rewards.
+              Coupons appear here once unlocked by your booking frequency or assigned directly by our admin team.
             </p>
           </div>
           <div className="pt-2">

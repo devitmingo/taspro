@@ -327,7 +327,9 @@ export default function CheckoutConfirmationPage() {
             originalPrice: Number(
               item.originalPrice ||
               issue.strike_price ||
-              Math.round((item.price || 199) * 1.15)
+              item.price ||
+              issue.final_price ||
+              199
             ),
           };
         });
@@ -512,6 +514,7 @@ export default function CheckoutConfirmationPage() {
       await axios.post(`${API_BASE_URL}/customers/send-otp`, {
         country_id: 1,
         mobile: customerPhone,
+        purpose: "booking_confirmation",
       });
     } catch (e: any) {
       console.warn("COD OTP send error/notice:", e?.response?.data || e);
@@ -532,6 +535,7 @@ export default function CheckoutConfirmationPage() {
       const res = await axios.post(`${API_BASE_URL}/customers/send-otp`, {
         country_id: 1,
         mobile: codPhone,
+        purpose: "booking_confirmation",
       });
 
       if (res.data?.status) {
@@ -1156,11 +1160,11 @@ export default function CheckoutConfirmationPage() {
 
   return (
     <div className="w-full min-h-screen bg-[#FDFCFB] pb-20">
-      <main className="w-full 2xl:w-[85%] mx-auto px-4 sm:px-5 py-6 sm:py-8">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
         {/* Top Header: Title & Subtitle */}
         <div className="mb-7">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight mb-1.5">
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight mb-1.5">
             Checkout &amp; Confirmation
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 max-w-2xl leading-relaxed">
@@ -1302,7 +1306,7 @@ export default function CheckoutConfirmationPage() {
                     const qty = item.quantity || 1;
                     const itemPrice = Math.round(Number(item.price || item.discountedPrice || 199));
                     const itemOriginalPrice = Math.round(
-                      Number(item.originalPrice || Math.round(itemPrice * 1.15))
+                      Number(item.originalPrice || itemPrice)
                     );
                     const discountPercent =
                       itemOriginalPrice > itemPrice
@@ -1942,7 +1946,7 @@ export default function CheckoutConfirmationPage() {
                 <Banknote className="w-7 h-7" />
               </div>
 
-              <h3 className="text-xl font-extrabold text-gray-900 text-center tracking-tight">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900 text-center tracking-tight">
                 Confirm COD Booking
               </h3>
               <p className="text-xs text-gray-500 text-center mt-1.5 max-w-xs mx-auto leading-relaxed">

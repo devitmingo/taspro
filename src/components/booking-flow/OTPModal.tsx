@@ -58,7 +58,7 @@ export const OTPModal: React.FC<OTPModalProps> = ({
           <X className="w-5 h-5 text-gray-600" />
         </button>
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-2 text-center">
+        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 text-center">
           Verify OTP
         </h2>
         <p className="text-gray-600 text-center text-sm mb-6">

@@ -20,14 +20,20 @@ import {
   Wallet,
   Loader2,
   Plus,
-  Smartphone,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "@/config/api";
-import { RAZORPAY_LOGO } from "@/config/razorpayLogo";
 import { useAuth } from "@/context/AuthContext";
 import Swal from "sweetalert2";
+import {
+  verifyPaymentMethodWithRazorpay,
+  RazorpayVerificationProof,
+  UPI_VPA_REGEX,
+  IFSC_CODE_REGEX,
+  isValidLuhnCard,
+  isValidCardExpiry,
+} from "@/lib/verifyPaymentMethod";
 
 // Clean vector logos matching the design
 const UpiChevronIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
@@ -286,93 +292,34 @@ export default function Payment({ setActiveView }: Props) {
     });
   }, [fetchPaymentMethods, fetchBankAccounts]);
 
-  // Razorpay ₹1 verification helper for adding new payment methods
+  // Razorpay ₹1 verification helper for saving or changing payment methods
   const verifyWithRazorpay = async (
     methodHint: "upi" | "card" | "netbanking",
-    label: string
-  ): Promise<boolean> => {
-    const loadSdk = () =>
-      new Promise<boolean>((resolve) => {
-        if (typeof window !== "undefined" && (window as any).Razorpay) {
-          resolve(true);
-          return;
-        }
-        const script = document.createElement("script");
-        script.src = "https://checkout.razorpay.com/v1/checkout.js";
-        script.async = true;
-        script.onload = () => resolve(true);
-        script.onerror = () => resolve(false);
-        document.body.appendChild(script);
-      });
+    label: string,
+    vpa?: string
+  ): Promise<RazorpayVerificationProof | null> => {
+    const result = await verifyPaymentMethodWithRazorpay({
+      methodHint,
+      label,
+      prefill: {
+        name: user?.firstName || (user as any)?.name || "Customer",
+        contact: user?.phone ? String(user.phone).replace(/\D/g, "").slice(-10) : "",
+        email: (user as any)?.email || "",
+        vpa,
+      },
+    });
 
-    const sdkReady = await loadSdk();
-    if (!sdkReady || !(window as any).Razorpay) {
+    if (!result.ok) {
       Swal.fire({
-        icon: "error",
-        title: "Payment Gateway Unavailable",
-        text: "Unable to load Razorpay verification. Please try again.",
+        icon: "info",
+        title: "Verification Required",
+        text: result.error,
         confirmButtonColor: "#FF6A00",
       });
-      return false;
+      return null;
     }
 
-    let orderId: string | undefined;
-    let razorKey =
-      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-      process.env.NEXT_PUBLIC_KEY_ID ||
-      "rzp_test_TvL5gF2aAKznOU";
-
-    try {
-      const orderRes = await axios.post("/api/razorpay/create-order", {
-        amount: 100, // ₹1 verification
-        currency: "INR",
-        receipt: `verify_${Date.now()}`,
-      });
-      if (orderRes.data?.id) {
-        orderId = orderRes.data.id;
-      }
-      if (orderRes.data?.key) {
-        razorKey = orderRes.data.key;
-      }
-    } catch (e) {
-      // Proceed with direct Razorpay checkout if order endpoint is unavailable
-    }
-
-    return new Promise<boolean>((resolve) => {
-      const options: any = {
-        key: razorKey,
-        amount: 100,
-        currency: "INR",
-        name: "TASpro Company",
-        image: RAZORPAY_LOGO,
-        description: `₹1 Verification for ${label}`,
-        ...(orderId ? { order_id: orderId } : {}),
-        prefill: {
-          name: user?.firstName || (user as any)?.name || "Customer",
-          contact: user?.phone ? String(user.phone).replace(/\D/g, "").slice(-10) : "",
-          email: (user as any)?.email || "",
-          method: methodHint,
-        },
-        theme: {
-          color: "#ffffff",
-          backdrop_color: "rgba(0, 0, 0, 0.65)",
-        },
-        modal: {
-          ondismiss: () => resolve(false),
-        },
-        handler: (response: any) => {
-          resolve(Boolean(response?.razorpay_payment_id));
-        },
-      };
-
-      try {
-        const rzp = new (window as any).Razorpay(options);
-        rzp.on("payment.failed", () => resolve(false));
-        rzp.open();
-      } catch (e) {
-        resolve(false);
-      }
-    });
+    return result.proof;
   };
 
   // Global Single-Primary Helper
@@ -563,7 +510,7 @@ export default function Payment({ setActiveView }: Props) {
           </button>
 
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">
               Saved Payment Methods
             </h1>
             <p className="text-xs sm:text-sm text-gray-400 mt-0.5 font-normal">
@@ -595,35 +542,6 @@ export default function Payment({ setActiveView }: Props) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Saved Methods List (col-span-8) */}
           <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-            {/* Registered Mobile UPI Card matching mockup */}
-            <div className="border border-orange-200/90 rounded-2xl bg-[#FFFBF8] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-orange-100/70 text-[#FF6A00] flex items-center justify-center shrink-0 border border-orange-200/60">
-                  <Smartphone className="w-6 h-6 text-[#FF6A00]" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-gray-900 text-sm sm:text-base">
-                      Registered Mobile UPI
-                    </span>
-                    {!upis.some((u) => u.isPrimary) &&
-                      !cards.some((c) => c.isPrimary) &&
-                      !banks.some((b) => b.isPrimary) && (
-                        <span className="text-[10px] font-bold text-[#FF6A00] bg-[#FFF0E6] border border-orange-200 px-2 py-0.5 rounded uppercase tracking-wider">
-                          PRIMARY
-                        </span>
-                      )}
-                  </div>
-                  <p className="text-sm sm:text-base font-bold text-gray-800 font-mono mt-0.5 truncate">
-                    {user?.phone ? `${String(user.phone).replace(/\D/g, "").slice(-10)}@upi` : "9644430161@upi"}
-                  </p>
-                  <p className="text-xs text-gray-400 mt-0.5 truncate">
-                    Used for 1-click UPI authorization on booking checkout
-                  </p>
-                </div>
-              </div>
-            </div>
-
             {/* A. UPI Section */}
             <div className="border border-gray-100 rounded-2xl bg-white shadow-2xs overflow-hidden transition-all">
               <div
@@ -638,9 +556,15 @@ export default function Payment({ setActiveView }: Props) {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-                    <Check className="w-3 h-3 stroke-[3]" /> Active &amp; Ready for Checkout
-                  </span>
+                  {upis.length > 0 ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
+                      <Check className="w-3 h-3 stroke-[3]" /> Active &amp; Ready for Checkout
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full border border-gray-200/80">
+                      Not Linked
+                    </span>
+                  )}
                   {isUpiOpen ? (
                     <ChevronUp className="w-4 h-4 text-gray-400" />
                   ) : (
@@ -1080,79 +1004,67 @@ export default function Payment({ setActiveView }: Props) {
             setEditingCard(null);
           }}
           onSave={async (newCard) => {
-            if (!editingCard) {
-              const verified = await verifyWithRazorpay("card", `Card •••• ${newCard.last4}`);
-              if (!verified) {
-                Swal.fire({
-                  icon: "info",
-                  title: "Verification Required",
-                  text: "Card could not be saved because ₹1 Razorpay verification was not completed.",
-                  confirmButtonColor: "#FF6A00",
-                });
-                return;
-              }
+            const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+            if (!token || token === "null" || token === "undefined") {
+              Swal.fire({
+                icon: "warning",
+                title: "Login Required",
+                text: "Please sign in to verify and save a card.",
+                confirmButtonColor: "#FF6A00",
+              });
+              return;
             }
+
+            let proof: RazorpayVerificationProof | null = null;
+            if (!editingCard) {
+              proof = await verifyWithRazorpay("card", `Card •••• ${newCard.last4}`);
+              if (!proof) return;
+            }
+
             try {
-              const token = localStorage.getItem("token");
-              if (token) {
-                if (editingCard?.id && typeof editingCard.id === "number") {
-                  await axios.put(
-                    `${API_BASE_URL}/customers/customer-payment-methods/${editingCard.id}`,
-                    {
-                      holder_name: newCard.cardholderName,
-                      expiry: newCard.expiry,
-                      brand: newCard.network,
-                      is_primary: newCard.isPrimary ? 1 : 0,
-                    },
-                    { headers: { Authorization: `Bearer ${token}` } }
-                  );
-                } else {
-                  await axios.post(
-                    `${API_BASE_URL}/customers/customer-payment-methods`,
-                    {
-                      method_type: "card",
-                      identifier: `•••• ${newCard.last4}`,
-                      holder_name: newCard.cardholderName,
-                      brand: newCard.network,
-                      last4: newCard.last4,
-                      expiry: newCard.expiry,
-                      is_primary: newCard.isPrimary ? 1 : 0,
-                    },
-                    { headers: { Authorization: `Bearer ${token}` } }
-                  );
-                }
-                fetchPaymentMethods();
+              if (editingCard?.id && typeof editingCard.id === "number") {
+                await axios.put(
+                  `${API_BASE_URL}/customers/customer-payment-methods/${editingCard.id}`,
+                  {
+                    holder_name: newCard.cardholderName,
+                    expiry: newCard.expiry,
+                    brand: newCard.network,
+                    is_primary: newCard.isPrimary ? 1 : 0,
+                  },
+                  { headers: { Authorization: `Bearer ${token}` } }
+                );
               } else {
-                setCards((prev) => {
-                  const existingIdx = prev.findIndex((c) => c.id === newCard.id);
-                  if (existingIdx >= 0) {
-                    const updated = [...prev];
-                    updated[existingIdx] = newCard;
-                    localStorage.setItem(`taspro_cards_${customerId}`, JSON.stringify(updated));
-                    return updated;
-                  }
-                  const updated = [...prev, newCard];
-                  localStorage.setItem(`taspro_cards_${customerId}`, JSON.stringify(updated));
-                  return updated;
-                });
+                await axios.post(
+                  `${API_BASE_URL}/customers/customer-payment-methods`,
+                  {
+                    method_type: "card",
+                    identifier: `•••• ${newCard.last4}`,
+                    holder_name: newCard.cardholderName,
+                    brand: newCard.network,
+                    last4: newCard.last4,
+                    expiry: newCard.expiry,
+                    is_primary: newCard.isPrimary ? 1 : 0,
+                    ...proof,
+                  },
+                  { headers: { Authorization: `Bearer ${token}` } }
+                );
               }
+              await fetchPaymentMethods();
             } catch (e: any) {
-              console.log("Card save notice:", e);
-              if (e?.response?.data?.message) {
-                Swal.fire({
-                  icon: "error",
-                  title: "Error",
-                  text: e.response.data.message,
-                });
-                return;
-              }
+              Swal.fire({
+                icon: "error",
+                title: "Verification / Save Failed",
+                text: e?.response?.data?.message || "Unable to save card. Verification failed.",
+                confirmButtonColor: "#FF6A00",
+              });
+              return;
             }
 
             setIsAddCardOpen(false);
             setEditingCard(null);
             Swal.fire({
               icon: "success",
-              title: editingCard ? "Card Updated!" : "Card Saved!",
+              title: editingCard ? "Card Updated!" : "Card Verified & Saved!",
               text: "Your card details have been securely saved.",
               timer: 1600,
               showConfirmButton: false,
@@ -1171,75 +1083,66 @@ export default function Payment({ setActiveView }: Props) {
             setEditingUpi(null);
           }}
           onSave={async (newUpi) => {
-            if (!editingUpi) {
-              const verified = await verifyWithRazorpay("upi", `UPI (${newUpi.vpa})`);
-              if (!verified) {
-                Swal.fire({
-                  icon: "info",
-                  title: "Verification Required",
-                  text: "UPI ID could not be saved because ₹1 Razorpay verification was not completed.",
-                  confirmButtonColor: "#FF6A00",
-                });
-                return;
-              }
+            const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+            if (!token || token === "null" || token === "undefined") {
+              Swal.fire({
+                icon: "warning",
+                title: "Login Required",
+                text: "Please sign in to verify and save a UPI ID.",
+                confirmButtonColor: "#FF6A00",
+              });
+              return;
             }
+
+            const vpaChanged =
+              !editingUpi || newUpi.vpa.toLowerCase() !== editingUpi.vpa.toLowerCase();
+            let proof: RazorpayVerificationProof | null = null;
+            if (vpaChanged) {
+              proof = await verifyWithRazorpay("upi", `UPI (${newUpi.vpa})`, newUpi.vpa);
+              if (!proof) return;
+            }
+
             try {
-              const token = localStorage.getItem("token");
-              if (token) {
-                if (editingUpi?.id && typeof editingUpi.id === "number") {
-                  await axios.put(
-                    `${API_BASE_URL}/customers/customer-payment-methods/${editingUpi.id}`,
-                    {
-                      identifier: newUpi.vpa,
-                      holder_name: newUpi.nickname,
-                      is_primary: newUpi.isPrimary ? 1 : 0,
-                    },
-                    { headers: { Authorization: `Bearer ${token}` } }
-                  );
-                } else {
-                  await axios.post(
-                    `${API_BASE_URL}/customers/customer-payment-methods`,
-                    {
-                      method_type: "upi",
-                      identifier: newUpi.vpa,
-                      holder_name: newUpi.nickname,
-                      is_primary: newUpi.isPrimary ? 1 : 0,
-                    },
-                    { headers: { Authorization: `Bearer ${token}` } }
-                  );
-                }
-                fetchPaymentMethods();
+              if (editingUpi?.id && typeof editingUpi.id === "number") {
+                await axios.put(
+                  `${API_BASE_URL}/customers/customer-payment-methods/${editingUpi.id}`,
+                  {
+                    identifier: newUpi.vpa,
+                    holder_name: newUpi.nickname,
+                    is_primary: newUpi.isPrimary ? 1 : 0,
+                    ...(proof || {}),
+                  },
+                  { headers: { Authorization: `Bearer ${token}` } }
+                );
               } else {
-                setUpis((prev) => {
-                  const existingIdx = prev.findIndex((u) => u.id === newUpi.id);
-                  if (existingIdx >= 0) {
-                    const updated = [...prev];
-                    updated[existingIdx] = newUpi;
-                    localStorage.setItem(`taspro_upis_${customerId}`, JSON.stringify(updated));
-                    return updated;
-                  }
-                  const updated = [...prev, newUpi];
-                  localStorage.setItem(`taspro_upis_${customerId}`, JSON.stringify(updated));
-                  return updated;
-                });
+                await axios.post(
+                  `${API_BASE_URL}/customers/customer-payment-methods`,
+                  {
+                    method_type: "upi",
+                    identifier: newUpi.vpa,
+                    holder_name: newUpi.nickname,
+                    is_primary: newUpi.isPrimary ? 1 : 0,
+                    ...proof,
+                  },
+                  { headers: { Authorization: `Bearer ${token}` } }
+                );
               }
+              await fetchPaymentMethods();
             } catch (e: any) {
-              console.log("UPI save notice:", e);
-              if (e?.response?.data?.message) {
-                Swal.fire({
-                  icon: "error",
-                  title: "Error",
-                  text: e.response.data.message,
-                });
-                return;
-              }
+              Swal.fire({
+                icon: "error",
+                title: "Verification / Save Failed",
+                text: e?.response?.data?.message || "Unable to save UPI ID. Verification failed.",
+                confirmButtonColor: "#FF6A00",
+              });
+              return;
             }
 
             setIsAddUpiOpen(false);
             setEditingUpi(null);
             Swal.fire({
               icon: "success",
-              title: editingUpi ? "UPI Updated!" : "UPI Saved!",
+              title: editingUpi ? "UPI Updated!" : "UPI Verified & Saved!",
               text: "Your UPI ID has been linked successfully.",
               timer: 1600,
               showConfirmButton: false,
@@ -1258,88 +1161,81 @@ export default function Payment({ setActiveView }: Props) {
             setEditingBank(null);
           }}
           onSave={async (newBank) => {
-            if (!editingBank) {
-              const verified = await verifyWithRazorpay("netbanking", `Bank (${newBank.bankName})`);
-              if (!verified) {
-                Swal.fire({
-                  icon: "info",
-                  title: "Verification Required",
-                  text: "Bank account could not be saved because ₹1 Razorpay verification was not completed.",
-                  confirmButtonColor: "#FF6A00",
-                });
-                return;
-              }
+            const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+            if (!token || token === "null" || token === "undefined") {
+              Swal.fire({
+                icon: "warning",
+                title: "Login Required",
+                text: "Please sign in to verify and save a bank account.",
+                confirmButtonColor: "#FF6A00",
+              });
+              return;
             }
+
+            const bankIdentityChanged =
+              !editingBank ||
+              newBank.accountNumber !== editingBank.accountNumber ||
+              newBank.ifsc.toUpperCase() !== editingBank.ifsc.toUpperCase();
+            let proof: RazorpayVerificationProof | null = null;
+            if (bankIdentityChanged) {
+              proof = await verifyWithRazorpay("netbanking", `Bank (${newBank.bankName})`);
+              if (!proof) return;
+            }
+
             try {
-              const token = localStorage.getItem("token");
-              if (token) {
-                if (editingBank?.id && typeof editingBank.id === "number") {
-                  await axios.put(
-                    `${API_BASE_URL}/customers/customer-bank-details/${editingBank.id}`,
-                    {
-                      bank_name: newBank.bankName,
-                      account_title: newBank.accountHolder,
-                      account_number: newBank.accountNumber,
-                      iban_number: newBank.ifsc,
-                      is_active: newBank.isPrimary ? 1 : 0,
+              if (editingBank?.id && typeof editingBank.id === "number") {
+                await axios.put(
+                  `${API_BASE_URL}/customers/customer-bank-details/${editingBank.id}`,
+                  {
+                    bank_name: newBank.bankName,
+                    account_title: newBank.accountHolder,
+                    account_number: newBank.accountNumber,
+                    iban_number: newBank.ifsc,
+                    is_active: newBank.isPrimary ? 1 : 0,
+                    ...(proof || {}),
+                  },
+                  {
+                    headers: {
+                      Accept: "application/json",
+                      Authorization: `Bearer ${token}`,
                     },
-                    {
-                      headers: {
-                        Accept: "application/json",
-                        Authorization: `Bearer ${token}`,
-                      },
-                    }
-                  );
-                } else {
-                  await axios.post(
-                    `${API_BASE_URL}/customers/customer-bank-details`,
-                    {
-                      bank_name: newBank.bankName,
-                      account_title: newBank.accountHolder,
-                      account_number: newBank.accountNumber,
-                      iban_number: newBank.ifsc,
-                      is_active: 1,
-                    },
-                    {
-                      headers: {
-                        Accept: "application/json",
-                        Authorization: `Bearer ${token}`,
-                      },
-                    }
-                  );
-                }
-                fetchBankAccounts();
-              } else {
-                setBanks((prev) => {
-                  const existingIdx = prev.findIndex((b) => b.id === newBank.id);
-                  if (existingIdx >= 0) {
-                    const updated = [...prev];
-                    updated[existingIdx] = newBank;
-                    localStorage.setItem(`taspro_banks_${customerId}`, JSON.stringify(updated));
-                    return updated;
                   }
-                  const updated = [...prev, newBank];
-                  localStorage.setItem(`taspro_banks_${customerId}`, JSON.stringify(updated));
-                  return updated;
-                });
+                );
+              } else {
+                await axios.post(
+                  `${API_BASE_URL}/customers/customer-bank-details`,
+                  {
+                    bank_name: newBank.bankName,
+                    account_title: newBank.accountHolder,
+                    account_number: newBank.accountNumber,
+                    iban_number: newBank.ifsc,
+                    is_active: 1,
+                    ...proof,
+                  },
+                  {
+                    headers: {
+                      Accept: "application/json",
+                      Authorization: `Bearer ${token}`,
+                    },
+                  }
+                );
               }
+              await fetchBankAccounts();
             } catch (e: any) {
-              console.log("Bank account save notice:", e);
-              if (e?.response?.data?.message) {
-                Swal.fire({
-                  icon: "error",
-                  title: "Error",
-                  text: e.response.data.message,
-                });
-                return;
-              }
+              Swal.fire({
+                icon: "error",
+                title: "Verification / Save Failed",
+                text: e?.response?.data?.message || "Unable to save bank account. Verification failed.",
+                confirmButtonColor: "#FF6A00",
+              });
+              return;
             }
 
             setIsAddBankOpen(false);
             setEditingBank(null);
             Swal.fire({
               icon: "success",
-              title: editingBank ? "Bank Account Updated!" : "Bank Account Saved!",
+              title: editingBank ? "Bank Account Updated!" : "Bank Account Verified & Saved!",
               text: "Your bank account has been saved successfully.",
               timer: 1600,
               showConfirmButton: false,
@@ -1391,11 +1287,11 @@ function CardModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!initialData && cleanNumber.length < 15) {
+    if (!initialData && !isValidLuhnCard(cleanNumber)) {
       Swal.fire({
         icon: "warning",
         title: "Invalid Card Number",
-        text: "Please enter a valid 15-16 digit card number.",
+        text: "Please enter a valid card number.",
       });
       return;
     }
@@ -1407,11 +1303,11 @@ function CardModal({
       });
       return;
     }
-    if (!/^\d{2}\s*\/\s*\d{2}$/.test(expiry.trim())) {
+    if (!isValidCardExpiry(expiry)) {
       Swal.fire({
         icon: "warning",
         title: "Invalid Expiry",
-        text: "Please enter expiry date in MM / YY format.",
+        text: "Please enter a valid non-expired date in MM / YY format.",
       });
       return;
     }
@@ -1420,6 +1316,14 @@ function CardModal({
         icon: "warning",
         title: "Invalid CVV",
         text: "Please enter a valid 3-4 digit CVV.",
+      });
+      return;
+    }
+    if (!saveForFuture) {
+      Swal.fire({
+        icon: "warning",
+        title: "Confirmation Required",
+        text: "Please confirm saving this card for future payments.",
       });
       return;
     }
@@ -1597,7 +1501,7 @@ function CardModal({
               className="px-6 py-2.5 bg-[#FF6A00] hover:bg-[#F05A00] text-white font-bold rounded-xl text-sm transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>{initialData ? "Update Card" : "Save Card"}</span>
+              <span>{initialData ? "Update Card" : "Verify & Save Card"}</span>
             </button>
           </div>
         </form>
@@ -1626,12 +1530,20 @@ function UpiModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUpi = upiId.trim();
-    if (!cleanUpi || !cleanUpi.includes("@")) {
+    const cleanUpi = upiId.trim().toLowerCase();
+    if (!UPI_VPA_REGEX.test(cleanUpi)) {
       Swal.fire({
         icon: "warning",
         title: "Invalid UPI ID",
-        text: "Please enter a valid UPI ID (e.g. name@upi, 9876543210@paytm).",
+        text: "Please enter a valid UPI ID (e.g. name@okaxis, 9876543210@ybl).",
+      });
+      return;
+    }
+    if (!saveForFuture) {
+      Swal.fire({
+        icon: "warning",
+        title: "Confirmation Required",
+        text: "Please confirm saving this UPI ID for future payments.",
       });
       return;
     }
@@ -1740,7 +1652,7 @@ function UpiModal({
               className="px-6 py-2.5 bg-[#FF6A00] hover:bg-[#F05A00] text-white font-bold rounded-xl text-sm transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>{initialData ? "Update UPI" : "Save UPI"}</span>
+              <span>{initialData ? "Verify & Update UPI" : "Verify & Save UPI"}</span>
             </button>
           </div>
         </form>
@@ -1795,19 +1707,28 @@ function BankModal({
       return;
     }
     const cleanAcc = accountNumber.replace(/\D/g, "");
-    if (cleanAcc.length < 8) {
+    if (cleanAcc.length < 9 || cleanAcc.length > 20) {
       Swal.fire({
         icon: "warning",
         title: "Invalid Account Number",
-        text: "Please enter a valid bank account number.",
+        text: "Please enter a valid 9-20 digit bank account number.",
       });
       return;
     }
-    if (ifsc.trim().length !== 11) {
+    const cleanIfsc = ifsc.trim().toUpperCase();
+    if (!IFSC_CODE_REGEX.test(cleanIfsc)) {
       Swal.fire({
         icon: "warning",
         title: "Invalid IFSC",
-        text: "Please enter a valid 11-character IFSC code.",
+        text: "Please enter a valid 11-character IFSC code (e.g. SBIN0001234).",
+      });
+      return;
+    }
+    if (!saveForFuture) {
+      Swal.fire({
+        icon: "warning",
+        title: "Confirmation Required",
+        text: "Please confirm saving this bank account for future payments.",
       });
       return;
     }
@@ -1959,7 +1880,7 @@ function BankModal({
               className="px-6 py-2.5 bg-[#FF6A00] hover:bg-[#F05A00] text-white font-bold rounded-xl text-sm transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>{initialData ? "Update Bank Account" : "Save Bank Account"}</span>
+              <span>{initialData ? "Verify & Update Bank" : "Verify & Save Bank"}</span>
             </button>
           </div>
         </form>

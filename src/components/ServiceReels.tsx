@@ -89,7 +89,7 @@ export default function ServiceReels({ data }: { data?: any[] }) {
     <section className="mx-auto sm:px-0 pt-0 sm:pt-2 pb-8 sm:pb-10 mb-6 sm:mb-10">
       <LayoutContainer className="relative">
         <h2 className="text-base sm:text-2xl font-bold text-gray-900">Service Reels</h2>
-        <p className="text-gray-500 mb-5">Watch our experts in action</p>
+        <p className="text-xs sm:text-sm text-gray-500 mb-5">Watch our experts in action</p>
 
         <div className="flex gap-4 sm:gap-6 overflow-x-auto hide-scrollbar pb-2">
           {reelList.map((reel, index) => (

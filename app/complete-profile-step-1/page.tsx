@@ -251,7 +251,7 @@ if (!token) {
         <div className="max-w-4xl w-full flex flex-col md:flex-row rounded-xl sm:rounded-2xl overflow-hidden md:shadow-xl bg-white">
           <div className="w-full md:w-1/2 bg-white p-4 sm:p-6 md:p-10 lg:p-12 flex flex-col justify-center">
             <div className="mb-5 sm:mb-6 md:mb-8">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-2 leading-tight">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2 leading-tight">
                 Complete your Profile!
               </h1>
               <p className="text-sm sm:text-base text-gray-600">

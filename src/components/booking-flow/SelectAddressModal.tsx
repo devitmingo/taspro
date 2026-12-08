@@ -137,7 +137,7 @@ export const SelectAddressModal: React.FC<SelectAddressModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        <h3 className="text-lg font-bold text-gray-900 mb-4">Select Address</h3>
+        <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-4">Select Address</h3>
 
         {/* Address List */}
         <div

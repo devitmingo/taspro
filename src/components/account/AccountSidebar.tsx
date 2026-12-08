@@ -202,10 +202,10 @@ export default function AccountSidebar({
           </div>
         </Link>
 
-        <h3 className="text-[16px] font-bold text-[#0A0F0D] dark:text-gray-900 truncate max-w-full tracking-tight">
+        <h3 className="text-sm sm:text-base font-bold text-[#0A0F0D] dark:text-gray-900 truncate max-w-full tracking-tight">
           {displayName}
         </h3>
-        <p className="text-[13px] text-[#808080] dark:text-gray-500 truncate max-w-full font-normal mt-0.5">
+        <p className="text-xs sm:text-sm text-[#808080] dark:text-gray-500 truncate max-w-full font-normal mt-0.5">
           {displayEmail}
         </p>
 
@@ -215,7 +215,7 @@ export default function AccountSidebar({
             text="My Bookings"
             width="w-full"
             height="h-[34px]"
-            textClassName="text-[12px] font-bold"
+            textClassName="text-xs font-bold"
             onClick={() => router.push("/my-booking")}
           />
 
@@ -223,7 +223,7 @@ export default function AccountSidebar({
             text="Help Center"
             width="w-full"
             height="h-[34px]"
-            textClassName="text-[12px] font-bold"
+            textClassName="text-xs font-bold"
             onClick={() => router.push("/contact-us")}
           />
         </div>
@@ -316,7 +316,7 @@ export default function AccountSidebar({
               {/* TEXT */}
               <span
                 className={`
-                  text-sm md:text-[13px] lg:text-[15px] xl:text-base font-semibold whitespace-nowrap
+                  text-sm lg:text-base font-semibold whitespace-nowrap
                   md:hidden lg:block
                   ${
                     isActive

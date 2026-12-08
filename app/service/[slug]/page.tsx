@@ -881,52 +881,58 @@ const ACRepairLayout = () => {
     tabs.find((tab: any) => tab.items && tab.items.length > 0) ||
     tabs[0];
 
-  const mapItemToSubService = (item: any): SubService => ({
-    ...item,
-    id: item.id,
-    name: item.name,
-    baseName: item.name,
-    title: item.name,
-    subCategoryName: item.subCategoryName || item.sub_category_name || item.service_sub_category?.name || "",
-    sub_category_name: item.subCategoryName || item.sub_category_name || item.service_sub_category?.name || "",
-    service_sub_category_id: item.service_sub_category_id,
-    image: safeImage(item.icon_url || item.image || item.icon),
-    rating: Number(item.rating || 5.0),
-    reviews: item.reviews || 0,
-    duration: `${item.duration_minutes || 30} min`,
-    discountedPrice: Math.round(
+  const mapItemToSubService = (item: any): SubService => {
+    const disc = Math.round(
       Number(
         item.price && Number(item.price) > 0
           ? item.price
           : item.final_price || item.base_price || item.discount_price || 0,
       ),
-    ),
-    originalPrice: Math.round(
+    );
+    const rawOrig = Math.round(
       Number(
         item.originalPrice || item.strike_price || item.original_price || item.base_price || 0,
       ),
-    ),
-    warrantyDays: item.warranty_days ?? item.warrantyDays,
-    warrantyTitle: item.warranty_title ?? item.warrantyTitle,
-    warrantyDescription:
-      item.warranty_description ??
-      item.warrantyDescription ??
-      item.issue_more_details?.warranty_description,
-    warranty_days: item.warranty_days ?? item.warrantyDays,
-    warranty_title: item.warranty_title ?? item.warrantyTitle,
-    warranty_description:
-      item.warranty_description ??
-      item.warrantyDescription ??
-      item.issue_more_details?.warranty_description,
-    packageTag: item.package_tag,
-    inclusions: item.issue_more_details?.inclusions || item.details?.inclusions || item.inclusions,
-    exclusions: item.issue_more_details?.exclusions || item.details?.exclusions || item.exclusions,
-    important_notes: item.issue_more_details?.important_notes || item.details?.important_notes || item.important_notes,
-    safety_notes: item.issue_more_details?.safety_notes || item.details?.safety_notes || item.safety_notes,
-    issueDescriptions: item.issue_descriptions || item.descriptions || {},
-    issueMoreDetails: item.issue_more_details || item.details || {},
-    description: item.issue_descriptions?.description || item.descriptions?.description || item.description,
-  });
+    );
+    const orig = rawOrig > disc ? rawOrig : disc;
+
+    return {
+      ...item,
+      id: item.id,
+      name: item.name,
+      baseName: item.name,
+      title: item.name,
+      subCategoryName: item.subCategoryName || item.sub_category_name || item.service_sub_category?.name || "",
+      sub_category_name: item.subCategoryName || item.sub_category_name || item.service_sub_category?.name || "",
+      service_sub_category_id: item.service_sub_category_id,
+      image: safeImage(item.icon_url || item.image || item.icon),
+      rating: Number(item.rating || 5.0),
+      reviews: item.reviews || 0,
+      duration: `${item.duration_minutes || 30} min`,
+      discountedPrice: disc,
+      originalPrice: orig,
+      warrantyDays: item.warranty_days ?? item.warrantyDays,
+      warrantyTitle: item.warranty_title ?? item.warrantyTitle,
+      warrantyDescription:
+        item.warranty_description ??
+        item.warrantyDescription ??
+        item.issue_more_details?.warranty_description,
+      warranty_days: item.warranty_days ?? item.warrantyDays,
+      warranty_title: item.warranty_title ?? item.warrantyTitle,
+      warranty_description:
+        item.warranty_description ??
+        item.warrantyDescription ??
+        item.issue_more_details?.warranty_description,
+      packageTag: item.package_tag,
+      inclusions: item.issue_more_details?.inclusions || item.details?.inclusions || item.inclusions,
+      exclusions: item.issue_more_details?.exclusions || item.details?.exclusions || item.exclusions,
+      important_notes: item.issue_more_details?.important_notes || item.details?.important_notes || item.important_notes,
+      safety_notes: item.issue_more_details?.safety_notes || item.details?.safety_notes || item.safety_notes,
+      issueDescriptions: item.issue_descriptions || item.descriptions || {},
+      issueMoreDetails: item.issue_more_details || item.details || {},
+      description: item.issue_descriptions?.description || item.descriptions?.description || item.description,
+    };
+  };
 
   const displayServices: SubService[] =
     currentType?.items?.map(mapItemToSubService) || currentType?.subServices || [];
@@ -1053,17 +1059,19 @@ const ACRepairLayout = () => {
             : (matchedItem.final_price || matchedItem.base_price || matchedItem.discount_price || cartItem.discountedPrice || cartItem.price || 0)
         )
       );
-      const orig = Math.round(
+      const rawOrig = Math.round(
         Number(
           matchedItem.strike_price || matchedItem.original_price || matchedItem.originalPrice || matchedItem.base_price || cartItem.originalPrice || 0
         )
       );
-      return { discountedPrice: disc, originalPrice: orig };
+      return { discountedPrice: disc, originalPrice: rawOrig > disc ? rawOrig : disc };
     }
 
+    const fallbackDisc = Math.round(Number(cartItem.discountedPrice || cartItem.price || 0));
+    const fallbackOrig = Math.round(Number(cartItem.originalPrice || cartItem.price || 0));
     return {
-      discountedPrice: Math.round(Number(cartItem.discountedPrice || cartItem.price || 0)),
-      originalPrice: Math.round(Number(cartItem.originalPrice || cartItem.price || 0)),
+      discountedPrice: fallbackDisc,
+      originalPrice: fallbackOrig > fallbackDisc ? fallbackOrig : fallbackDisc,
     };
   };
 
@@ -1078,7 +1086,7 @@ const ACRepairLayout = () => {
   const totalOriginalPrice = Math.round(
     cartItems.reduce((acc, item: any) => {
       const { discountedPrice: disc, originalPrice: orig } = getItemActivePrices(item);
-      const displayOrig = orig > disc ? orig : (disc > 0 ? Math.round(disc * 1.25) : 0);
+      const displayOrig = orig > disc ? orig : disc;
       return acc + displayOrig * (item.quantity || 1);
     }, 0)
   );
@@ -1112,7 +1120,7 @@ const ACRepairLayout = () => {
                 const hasService = /service$/i.test(name.trim());
                 const formattedName = name ? (hasService ? name : `${name} Service`) : "Service";
                 return (
-                  <h1 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
+                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
                     Best {formattedName} in {selectedLoc.city || service?.city || "Raipur"}
                   </h1>
                 );
@@ -1583,8 +1591,10 @@ const ACRepairLayout = () => {
                                                 ? Math.round(((orig - disc) / orig) * 100)
                                                 : null;
                                             const offText =
-                                              (subService as any).offer ||
-                                              (calcOff ? `${calcOff}% OFF` : null);
+                                              orig > disc
+                                                ? (subService as any).offer ||
+                                                  (calcOff ? `${calcOff}% OFF` : null)
+                                                : null;
 
                                             return offText ? (
                                               <span className="text-green-600 text-[11px] sm:text-xs font-semibold mt-0.5 sm:mt-1">
@@ -1656,7 +1666,7 @@ const ACRepairLayout = () => {
                   <AlertTriangle className="w-7 h-7" />
                 </div>
 
-                <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 mb-2 tracking-tight">
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 tracking-tight">
                   Different Service Type
                 </h2>
 
@@ -1776,7 +1786,7 @@ const ACRepairLayout = () => {
                           <div className="text-right">
                             {(() => {
                               const { discountedPrice: disc, originalPrice: orig } = getItemActivePrices(item);
-                              const displayOrig = orig > disc ? orig : (disc > 0 ? Math.round(disc * 1.25) : 0);
+                              const displayOrig = orig > disc ? orig : disc;
                               return (
                                 <>
                                   <p className="text-sm font-semibold text-gray-900">
@@ -1826,7 +1836,7 @@ const ACRepairLayout = () => {
               </div>
 
               <div className="sm:hidden !mt-0">
-                <h2 className="text-base font-bold text-gray-900 mb-2">
+                <h2 className="text-base sm:text-2xl font-bold text-gray-900 mb-2">
                   Description
                 </h2>
 
@@ -2440,7 +2450,7 @@ const ReviewsSection = ({ reviews, displayServices, apiService, onOpenReviewsMod
                     {currentReview.time}
                   </span>
 
-                  <p className="text-white text-left leading-relaxed font-thin text-[15px] mt-3 min-h-[48px]">
+                  <p className="text-white text-left leading-relaxed font-normal text-sm sm:text-base mt-3 min-h-[48px]">
                     {currentReview.text}
                   </p>
                 </div>
@@ -2784,16 +2794,16 @@ const WarrantyModal = ({
         </div>
 
         <div className="text-center mt-2">
-          <h2 className="text-xl font-bold text-black">{title}</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-black">{title}</h2>
 
-          <p className="text-[#FF8A00] text-lg font-bold mt-1">
+          <p className="text-[#FF8A00] text-base sm:text-lg font-bold mt-1">
             {days > 0 ? `${days} Days Warranty` : "Warranty Available"}
           </p>
         </div>
 
         {hasDescription && (
           <div className="bg-orange-100 rounded-2xl p-5 mt-4 text-left">
-            <h3 className="text-lg font-bold text-black mb-2">
+            <h3 className="text-sm sm:text-base font-bold text-black mb-2">
               What&apos;s Covered?
             </h3>
 
@@ -2807,7 +2817,7 @@ const WarrantyModal = ({
         <div className="flex justify-center mt-8">
           <button
             onClick={onClose}
-            className="bg-orange-500 hover:bg-orange-600 text-white text-lg font-bold px-10 py-3 rounded-full shadow-lg transition-colors cursor-pointer"
+            className="bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-8 py-2.5 rounded-full shadow-lg transition-colors cursor-pointer"
           >
             Got it
           </button>

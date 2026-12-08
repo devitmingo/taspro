@@ -19,7 +19,7 @@ export default function ACRepairHero() {
           </div>
 
           {/* Title */}
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">
+          <h1 className="text-xl sm:text-3xl font-bold text-gray-900 leading-tight">
             Best Air Condition (AC) Repair Service in Raipur
           </h1>
 

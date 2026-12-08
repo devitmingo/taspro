@@ -52,7 +52,7 @@ export default function FeatureSection() {
               </div>
 
               {/* Feature Title */}
-              <h3 className="text-[10px] sm:text-sm font-semibold text-[#1A1A1A] dark:text-gray-300 leading-tight">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#1A1A1A] dark:text-gray-300 leading-tight">
                 {feature.title}
               </h3>
             </div>

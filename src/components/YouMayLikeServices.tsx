@@ -265,7 +265,7 @@ export default function YouMayLikeServices({
     <section className="my-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       {/* Section Header */}
       <div className="mb-5">
-        <h2 className="text-lg sm:text-xl font-black text-gray-900 tracking-tight">
+        <h2 className="text-base sm:text-2xl font-bold text-gray-900 tracking-tight">
           {title}
         </h2>
       </div>
@@ -311,7 +311,7 @@ export default function YouMayLikeServices({
               {/* Card Body */}
               <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
                 <div>
-                  <h3 className="font-extrabold text-xs text-gray-900 line-clamp-1 group-hover:text-orange-600 transition-colors">
+                  <h3 className="font-bold text-xs sm:text-sm text-gray-900 line-clamp-1 group-hover:text-orange-600 transition-colors">
                     {item.name}
                   </h3>
 

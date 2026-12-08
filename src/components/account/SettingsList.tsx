@@ -307,7 +307,7 @@ export default function SettingsList({
                 </span>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight truncate">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight truncate">
                 {displayName}
               </h1>
 
@@ -482,7 +482,7 @@ export default function SettingsList({
       {/* 3. Account Settings Grid */}
       <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-7 shadow-xs">
         <div className="mb-5">
-          <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight">
             Account Settings
           </h2>
           <p className="text-xs text-gray-400 mt-0.5">
@@ -563,7 +563,7 @@ export default function SettingsList({
       {/* 4. My Activity & Rewards Grid */}
       <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-7 shadow-xs">
         <div className="mb-5">
-          <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight">
             My Activity & Rewards
           </h2>
           <p className="text-xs text-gray-400 mt-0.5">
@@ -708,7 +708,7 @@ function FeatureCard({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h4 className="text-sm sm:text-[15px] font-bold text-gray-900 group-hover:text-[#FF6A00] transition-colors truncate">
+            <h4 className="text-sm sm:text-base font-bold text-gray-900 group-hover:text-[#FF6A00] transition-colors truncate">
               {title}
             </h4>
             {badge && (

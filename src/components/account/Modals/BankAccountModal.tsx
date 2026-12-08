@@ -7,6 +7,7 @@ import { FormInput } from "../Forms/FormInput";
 import { useToast } from "../../../hooks/use-toast";
 import axios from "axios";
 import { API_BASE_URL } from "@/config/api";
+import { IFSC_CODE_REGEX, verifyPaymentMethodWithRazorpay } from "@/lib/verifyPaymentMethod";
 
 interface BankAccount {
   id: string;
@@ -113,8 +114,11 @@ useEffect(() => {
       newErrors.confirmAccountNumber = "Account numbers do not match";
     }
 
-   if (!newAccount.ifscCode.trim()) {
-     newErrors.ifscCode = "IBAN number is required";
+   const cleanIfsc = newAccount.ifscCode.trim().toUpperCase();
+   if (!cleanIfsc) {
+     newErrors.ifscCode = "IFSC / IBAN code is required";
+   } else if (!IFSC_CODE_REGEX.test(cleanIfsc)) {
+     newErrors.ifscCode = "Please enter a valid 11-character IFSC code";
    }
 
     setErrors(newErrors);
@@ -129,6 +133,27 @@ useEffect(() => {
 
     try {
       const token = localStorage.getItem("token");
+      if (!token || token === "null" || token === "undefined") {
+        toast({
+          title: "Login Required",
+          description: "Please sign in to verify and save your bank account.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const verification = await verifyPaymentMethodWithRazorpay({
+        methodHint: "netbanking",
+        label: `Bank (${newAccount.bankName})`,
+      });
+      if (!verification.ok) {
+        toast({
+          title: "Verification Required",
+          description: verification.error,
+          variant: "destructive",
+        });
+        return;
+      }
 
       const res = await axios.post(
         `${API_BASE_URL}/customers/customer-bank-details`,
@@ -136,8 +161,9 @@ useEffect(() => {
           bank_name: newAccount.bankName,
           account_title: newAccount.accountHolderName,
           account_number: newAccount.accountNumber,
-          iban_number: newAccount.ifscCode, // your IFSC field mapped here
+          iban_number: newAccount.ifscCode.trim().toUpperCase(),
           is_active: 1,
+          ...verification.proof,
         },
         {
           headers: {

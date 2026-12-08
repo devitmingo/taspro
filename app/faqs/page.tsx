@@ -49,7 +49,7 @@ export default function FaqPage() {
         <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/80 shadow-xs sm:shadow-sm p-6 sm:p-10 lg:p-12">
           {/* Heading */}
           <div className="mb-8 pb-6 border-b border-gray-100">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white leading-tight">
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-white leading-tight">
               Frequently Asked Questions
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
@@ -73,7 +73,7 @@ export default function FaqPage() {
                     onClick={() => toggleFAQ(index)}
                     className="w-full flex items-start justify-between gap-4 text-left cursor-pointer"
                   >
-                    <h3 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-white leading-6">
+                    <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white leading-6">
                       {faq.question}
                     </h3>
 

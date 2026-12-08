@@ -44,12 +44,12 @@ const [selectedReason, setSelectedReason] = useState<any>(null);
         </button>
 
         {/* Heading */}
-        <h2 className="text-[24px] font-bold text-[#222] text-center">
+        <h2 className="text-lg sm:text-xl font-bold text-[#222] text-center">
           Cancel Booking
         </h2>
 
         {/* Description */}
-        <p className="text-center text-[14px]  text-[#7a7a7a] mt-2 mb-5 px-2">
+        <p className="text-center text-xs sm:text-sm text-[#7a7a7a] mt-2 mb-5 px-2">
           We're sorry to hear that you need to cancel your booking. Please let
           us know the reason for the cancellation by selecting one of the
           options below. Your feedback helps us improve our services.

@@ -234,7 +234,7 @@ export default function DynamicCategorySection({
                     rating={Number(item.rating) || 4.8}
                     reviewCount={item.reviews || 120}
                     price={item.price || item.visiting_charge || 199}
-                    originalPrice={item.originalPrice || item.oldPrice || 299}
+                    originalPrice={item.originalPrice || item.oldPrice || item.price || item.visiting_charge || 199}
                     duration={`${item.duration || 30} min`}
                     onAdd={() =>
                       router.push(

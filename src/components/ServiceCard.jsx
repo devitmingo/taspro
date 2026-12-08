@@ -59,13 +59,17 @@ const ServiceCard = ({
 
         {/* Pricing */}
         <div className="flex items-center gap-3">
-          <span className="text-gray-400 line-through text-sm font-medium">
-            ₹{originalPrice}
-          </span>
+          {Number(originalPrice) > Number(price) && (
+            <span className="text-gray-400 line-through text-sm font-medium">
+              ₹{originalPrice}
+            </span>
+          )}
           <span className="text-xl font-black text-green-600">₹{price}</span>
-          <span className="bg-red-50 text-red-500 text-xs font-bold px-2 py-0.5 rounded-md border border-red-100 uppercase tracking-wider">
-            {discount}
-          </span>
+          {Number(originalPrice) > Number(price) && discount && (
+            <span className="bg-red-50 text-red-500 text-xs font-bold px-2 py-0.5 rounded-md border border-red-100 uppercase tracking-wider">
+              {discount}
+            </span>
+          )}
         </div>
       </div>
 

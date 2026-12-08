@@ -68,68 +68,44 @@ const ServiceCard = ({
       >
         <div>
           <h3
-            className="text-gray-900"
-            style={{
-              fontSize: "16px",
-              fontWeight: 600,
-              lineHeight: "1.2",
-              marginBottom: "6px",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
+            className="text-gray-900 text-sm sm:text-base font-semibold truncate mb-1.5 leading-tight"
             title={title}
           >
             {title}
           </h3>
 
-          <div
-            className="flex items-center gap-1"
-            style={{ marginBottom: "4px" }}
-          >
+          <div className="flex items-center gap-1 mb-1">
             <Star className="w-3 h-3 fill-orange-500 text-orange-500" />
-            <span
-              className="text-gray-700"
-              style={{ fontSize: "12px", fontWeight: 600 }}
-            >
+            <span className="text-gray-700 text-xs font-semibold">
               {Number(rating || 0).toFixed(1)}
             </span>
-            <span className="text-gray-500" style={{ fontSize: "12px" }}>
+            <span className="text-gray-500 text-xs">
               ({Math.round((reviewCount ?? 0) / 1000)}m Review)
             </span>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2" style={{ minWidth: 0 }}>
-            <span
-              className="text-gray-900"
-              style={{ fontSize: "12px", fontWeight: 700 }}
-            >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-gray-900 text-xs sm:text-sm font-bold">
               ₹{price}
             </span>
             {typeof originalPrice === "number" && originalPrice > price ? (
-              <span
-                className="text-gray-400 line-through"
-                style={{ fontSize: "11px", fontWeight: 600 }}
-              >
+              <span className="text-gray-400 line-through text-xs font-semibold">
                 ₹{originalPrice}
               </span>
             ) : null}
-            <span className="text-gray-500" style={{ fontSize: "11px" }}>
+            <span className="text-gray-500 text-xs">
               {duration}
             </span>
           </div>
 
           <button
             onClick={onAdd}
-            className="text-white font-semibold rounded-sm hover:opacity-95 transition-opacity"
+            className="text-white font-semibold rounded-sm hover:opacity-95 transition-opacity text-xs leading-none whitespace-nowrap"
             style={{
               background: "#FF6A00",
               padding: "7px 10px 7px 10px",
-              fontSize: "12px",
-              lineHeight: 1,
-              whiteSpace: "nowrap",
               width: "100px",
             }}
           >

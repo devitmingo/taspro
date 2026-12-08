@@ -124,7 +124,7 @@ const MajorServices = ({ data }: { data?: any[] }) => {
                 </div>
 
                 <div className="p-3">
-                  <h3 className="text-sm sm:text-[15px] font-semibold text-[#222] leading-tight mb-2">
+                  <h3 className="text-sm sm:text-base font-semibold text-[#222] leading-tight mb-2">
                     {service.title || service.name}
                   </h3>
 

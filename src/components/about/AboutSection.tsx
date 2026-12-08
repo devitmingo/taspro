@@ -14,12 +14,12 @@ export default function AboutSection() {
   return (
     <section className="max-w-7xl mx-auto px-4">
       {/* Heading */}
-      <h1 className="text-2xl sm:text-3xl md:text-4xl dark:text-white font-semibold mb-6 leading-tight">
+      <h1 className="text-xl sm:text-3xl dark:text-white font-bold mb-6 leading-tight">
         About Us
       </h1>
 
       {/* Intro */}
-      <p className="text-sm sm:text-base md:text-lg text-gray-600 dark:text-gray-400 leading-7 mb-6 max-w-5xl">
+      <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed mb-6 max-w-5xl">
         Welcome to <span className="font-semibold">TASPRO Company</span> by DEJA
         Tech LLC – where innovation meets convenience and transforms the way you
         connect with service professionals. We believe in the power of

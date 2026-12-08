@@ -125,7 +125,7 @@ export default function WishlistPage() {
     const wishId = getWishId(item);
     const discPrice = Math.round(Number(item.discountedPrice || item.price || 0));
     const origPrice = Math.round(
-      Number(item.originalPrice || item.strike_price || (discPrice > 0 ? Math.round(discPrice * 1.25) : 0)),
+      Number(item.originalPrice || item.strike_price || discPrice),
     );
     const { problem, acType } = getTitleInfo(item);
 
@@ -297,7 +297,7 @@ export default function WishlistPage() {
   }
 
   return (
-    <div className="w-full 2xl:w-[85%] mx-auto px-4 sm:px-5 py-6 sm:py-8 min-h-[60vh]">
+    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 min-h-[60vh]">
       {/* Top Header */}
       <div className="flex items-center justify-between mb-6 sm:mb-8 pb-3 border-b border-gray-100 dark:border-gray-800">
         <div className="flex items-center gap-3">
@@ -309,7 +309,7 @@ export default function WishlistPage() {
             <ArrowLeft className="w-6 h-6" />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">
               My Wishlist
             </h1>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -333,7 +333,7 @@ export default function WishlistPage() {
           <div className="w-16 h-16 bg-orange-100 text-orange-500 rounded-2xl flex items-center justify-center mb-4">
             <Heart className="w-8 h-8 fill-orange-500" />
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2">
             Please Login to View Wishlist
           </h2>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-xs leading-relaxed">
@@ -353,7 +353,7 @@ export default function WishlistPage() {
             alt="No Wishlist"
             className="w-[200px] h-[200px] object-contain mb-4"
           />
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2">
             Your Wishlist is Empty
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 text-center max-w-[340px] leading-6 mb-6">
@@ -376,7 +376,7 @@ export default function WishlistPage() {
               Number(
                 item.originalPrice ||
                   item.strike_price ||
-                  (discPrice > 0 ? Math.round(discPrice * 1.25) : 0),
+                  discPrice,
               ),
             );
             const calcOff =

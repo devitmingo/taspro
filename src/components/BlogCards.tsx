@@ -45,11 +45,11 @@ export default function BlogCard({
               <span className="text-gray-400">{date}</span>
             </div>
 
-            <h4 className="text-[13px] md:text-[14px] font-semibold text-gray-900 mb-2 group-hover:text-orange-600">
+            <h4 className="text-xs sm:text-sm font-semibold text-gray-900 mb-2 group-hover:text-orange-600">
               {title}
             </h4>
 
-            <p className="text-gray-600 text-[14px] md:text-[16px]">
+            <p className="text-gray-600 text-xs sm:text-sm">
               {description}
             </p>
           </div>

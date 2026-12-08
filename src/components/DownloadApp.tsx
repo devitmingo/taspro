@@ -40,7 +40,7 @@ const DownloadApp = () => {
               <div className="w-8 sm:w-10 h-1 bg-[#f97316] rounded-full mb-3 sm:mb-4" />
 
               {/* Heading */}
-              <h2 className="text-white text-2xl sm:text-4xl lg:text-[40px] font-black leading-[1.12] tracking-tight mb-2.5 sm:mb-3">
+              <h2 className="text-white text-2xl sm:text-3xl lg:text-4xl font-bold leading-[1.12] tracking-tight mb-2.5 sm:mb-3">
                 Download <br />
                 <span className="text-[#f97316]">TASpro</span> App
               </h2>

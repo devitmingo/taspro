@@ -59,7 +59,7 @@ export default function WarrantyModal({ open, onClose, service }: Props) {
         </div>
 
         {/* Heading */}
-        <h2 className="text-lg font-bold text-center mt-5 text-gray-900">
+        <h2 className="text-lg sm:text-xl font-bold text-center mt-5 text-gray-900">
           {title}
         </h2>
 

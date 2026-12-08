@@ -166,7 +166,7 @@ export const SelectCapacityModal: React.FC<SelectCapacityModalProps> = ({
 
         <div className="max-h-[75vh] overflow-y-auto pr-1">
           {/* Title */}
-          <h2 className="text-lg font-semibold text-center text-gray-900 mb-5">
+          <h2 className="text-lg sm:text-xl font-bold text-center text-gray-900 mb-5">
             Select Split AC Capacity
           </h2>
 

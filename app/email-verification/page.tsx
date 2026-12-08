@@ -92,7 +92,7 @@ await Swal.fire({
                 Back
               </button>
               
-              <h1 className="text-4xl font-bold text-gray-900 mb-2">Email Verification!</h1>
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2">Email Verification!</h1>
               <p className="text-gray-600">Enter the code sent to {email}</p>
             </div>
             

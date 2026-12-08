@@ -51,7 +51,7 @@ export const AccountCard = ({
 
         {/* User Info */}
         <div className="flex-1">
-          <h1 className="text-3xl font-bold mb-2">{getFullName()}</h1>
+          <h1 className="text-lg sm:text-2xl font-bold mb-2">{getFullName()}</h1>
           <p className="text-orange-100 text-lg mb-6">
             {user?.email || "user@example.com"}
           </p>

@@ -150,10 +150,10 @@ const AllServicesPage = () => {
           </div>
 
           <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 mb-4">
               All <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-orange-600">Services</span>
             </h1>
-            <p className="text-xl text-gray-600">
+            <p className="text-sm sm:text-base text-gray-600">
               Professional home services at your doorstep with guaranteed quality and satisfaction
             </p>
           </div>

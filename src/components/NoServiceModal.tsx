@@ -85,7 +85,7 @@ export default function NoServiceModal({
         {isCityServed ? (
           <>
             {/* Title */}
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2 leading-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2 leading-tight">
               Service Not Available in{" "}
               <span className="text-orange-500">{cityName || "this city"}</span>
             </h2>
@@ -120,7 +120,7 @@ export default function NoServiceModal({
         ) : (
           <>
             {/* Title */}
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2 leading-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2 leading-tight">
               We are currently not serving in{" "}
               <span className="text-orange-500">{cityName || "your city"}</span>
             </h2>

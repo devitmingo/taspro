@@ -38,13 +38,15 @@ const BookingSection = ({
       <div className="flex items-center justify-between mb-4">
         <div>
           <div className="text-2xl font-bold text-orange-600">₹{price.toLocaleString()}</div>
-          {originalPrice && (
+          {originalPrice && parseInt(originalPrice.replace(/,/g, ''), 10) > price && (
             <div className="text-gray-400 line-through text-sm">₹{originalPrice}</div>
           )}
         </div>
-        <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-          Save ₹{originalPrice ? (parseInt(originalPrice.replace(/,/g, '')) - price).toLocaleString() : '0'}
-        </div>
+        {originalPrice && parseInt(originalPrice.replace(/,/g, ''), 10) > price && (
+          <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+            Save ₹{(parseInt(originalPrice.replace(/,/g, ''), 10) - price).toLocaleString()}
+          </div>
+        )}
       </div>
 
       <div className="space-y-4 mb-6">

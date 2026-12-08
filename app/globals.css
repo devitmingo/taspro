@@ -182,19 +182,19 @@
 
 .ck-content h3,
 .service-rich-text h3 {
-  font-size: 1.25rem !important;
+  font-size: 1.125rem !important;
 }
 
 .ck-content h4,
 .service-rich-text h4 {
-  font-size: 1.1rem !important;
+  font-size: 1rem !important;
 }
 
 @media (max-width: 639px) {
   .ck-content,
   .service-rich-text {
-    font-size: 0.75rem !important;
-    line-height: 1.55 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.6 !important;
   }
 
   .ck-content h1,
@@ -205,21 +205,18 @@
   }
 
   .ck-content h3,
-  .service-rich-text h3 {
-    font-size: 0.875rem !important;
-  }
-
+  .service-rich-text h3,
   .ck-content h4,
   .service-rich-text h4 {
-    font-size: 0.8125rem !important;
+    font-size: 0.875rem !important;
   }
 
   .ck-content p,
   .service-rich-text p,
   .ck-content li,
   .service-rich-text li {
-    font-size: 0.75rem !important;
-    line-height: 1.55 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.6 !important;
   }
 
   .ck-content ul,

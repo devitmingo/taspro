@@ -1170,7 +1170,7 @@ const Header = () => {
                   )}
                 </div>
 
-                <span className="hidden lg:text-base text-[10px] md:inline text-gray-700 font-medium">
+                <span className="hidden md:inline text-sm lg:text-base text-gray-700 font-medium">
                   {user.firstName || (user as any)?.name || (user.phone ? `+91 ${user.phone}` : "Account")}
                 </span>
 
@@ -1231,7 +1231,7 @@ const Header = () => {
                 <div className="bg-gray-200 p-1.5 sm:p-2 rounded-full">
                   <User className="w-4 h-4 text-gray-600" />
                 </div>
-                <span className="hidden sm:inline text-gray-700 font-medium">Login</span>
+                <span className="hidden sm:inline text-sm text-gray-700 font-medium">Login</span>
               </button>
             )}
           </div>

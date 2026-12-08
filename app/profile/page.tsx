@@ -107,7 +107,7 @@ const MyProfilePage = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Please Login to View Profile</h2>
+          <h2 className="text-lg sm:text-2xl font-bold text-gray-900 mb-4">Please Login to View Profile</h2>
           <a href="/login" className="text-orange-600 font-medium hover:underline">
             Go to Login
           </a>
@@ -122,7 +122,7 @@ const MyProfilePage = () => {
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <h1 className="text-xl font-bold text-gray-900">My Profile</h1>
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900">My Profile</h1>
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@ const MyProfilePage = () => {
                     </div>
                   </div>
                   <div>
-                    <h1 className="text-3xl font-bold">
+                    <h1 className="text-lg sm:text-2xl font-bold">
                       {user?.firstName && user?.lastName
                         ? `${user.firstName} ${user.lastName}`
                         : user?.firstName
@@ -206,7 +206,7 @@ const MyProfilePage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   {/* Personal Information */}
                   <div>
-                    <h2 className="text-xl font-bold text-gray-900 mb-6">
+                    <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-6">
                       Personal Information
                     </h2>
 
@@ -406,7 +406,7 @@ const MyProfilePage = () => {
 
                   {/* Actions */}
                   <div>
-                    <h2 className="text-xl font-bold text-gray-900 mb-6">
+                    <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-6">
                       Account Settings
                     </h2>
 

@@ -266,7 +266,7 @@ export default function CartPage() {
             );
             priceMap[String(item.id)] = {
               price: itemPrice,
-              originalPrice: itemStrike > itemPrice ? itemStrike : Math.round(itemPrice * 1.25),
+              originalPrice: itemStrike > itemPrice ? itemStrike : itemPrice,
             };
             const scName =
               item.subCategoryName ||
@@ -306,7 +306,7 @@ export default function CartPage() {
     const originalPrice = Math.round(Number(item.originalPrice || item.price || 0));
     return {
       price,
-      originalPrice: originalPrice > price ? originalPrice : Math.round(price * 1.25),
+      originalPrice: originalPrice > price ? originalPrice : price,
     };
   };
 
@@ -905,7 +905,7 @@ export default function CartPage() {
               >
                 <ArrowLeft className="w-6 h-6" />
               </button>
-              <h1 className="text-2xl font-black text-gray-900 dark:text-white">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">
                 Cart Summary
               </h1>
             </div>
@@ -921,7 +921,7 @@ export default function CartPage() {
                 <ArrowLeft size={20} />
               </button>
 
-              <h1 className="text-base font-bold text-black dark:text-white">
+              <h1 className="text-lg font-bold text-black dark:text-white">
                 Cart Summary
               </h1>
             </div>
@@ -961,7 +961,7 @@ export default function CartPage() {
                 {/* Customer Details Box */}
                 <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs">
                   <div className="flex items-center justify-between mb-3 border-b border-gray-100 pb-3">
-                    <h2 className="text-base font-bold text-gray-900">
+                    <h2 className="text-base sm:text-lg font-bold text-gray-900">
                       Customer Details
                     </h2>
                     {isLogged && (
@@ -1381,12 +1381,14 @@ export default function CartPage() {
                     </div>
 
                     {/* Item Discount */}
-                    <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
-                      <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">Item Discount</p>
-                      <p className="text-sm sm:text-base font-bold text-[#059669]">
-                        -₹{totalDiscount.toLocaleString()}
-                      </p>
-                    </div>
+                    {totalDiscount > 0 && (
+                      <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
+                        <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">Item Discount</p>
+                        <p className="text-sm sm:text-base font-bold text-[#059669]">
+                          -₹{totalDiscount.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
 
                     {/* Coupon Discount */}
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
@@ -1594,7 +1596,7 @@ export default function CartPage() {
                 Number(
                   issueItem.strike_price ||
                   issueItem.originalPrice ||
-                  (discPrice > 0 ? Math.round(discPrice * 1.25) : 0)
+                  discPrice
                 )
               );
               const subName =

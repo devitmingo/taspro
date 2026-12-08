@@ -59,10 +59,10 @@ export default function BlogSlider({
   return (
     <div className="relative w-full max-w-7xl mx-auto px-4 mb-10 mx-4">
       {/* SLIDER */}
-      <h1 className="text-[28px] dark:text-white font-semibold text-black py-6">
+      <h2 className="text-base sm:text-2xl dark:text-white font-bold text-black py-6">
         {title}
-      </h1>
-      <p className="text-[16px] text-gray-600 pb-4">{subtitle}</p>
+      </h2>
+      <p className="text-sm sm:text-base text-gray-600 pb-4">{subtitle}</p>
       <div
         ref={sliderRef}
         className="flex overflow-x-auto gap-6 scroll-smooth px-1 [&::-webkit-scrollbar]:hidden"

@@ -75,7 +75,7 @@ function CompleteProfileStep2Content() {
           {/* Left Side - White */}
           <div className="w-full md:w-1/2 bg-white p-6 sm:p-8 md:p-12 flex flex-col justify-center">
             <div className="mb-8">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-2 leading-tight">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2 leading-tight">
                 Complete your Profile!
               </h1>
               <p className="text-sm sm:text-base text-gray-600">

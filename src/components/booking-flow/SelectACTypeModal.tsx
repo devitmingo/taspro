@@ -49,7 +49,7 @@ export const SelectACTypeModal: React.FC<SelectACTypeModalProps> = ({
           <X className="w-5 h-5 text-gray-600" />
         </button>
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Select AC Type</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-6">Select AC Type</h2>
 
         <div className="space-y-4 mb-6">
           {acTypes.map((type) => (

@@ -169,7 +169,7 @@ const ApplianceModal = ({
       >
         {/* Header Bar */}
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
             {categoryTitle}
           </h2>
 

@@ -23,7 +23,7 @@ const WalletPage = () => {
               <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-full">
                 <ArrowLeft className="w-5 h-5 text-gray-600" />
               </button>
-              <h1 className="text-xl font-bold text-gray-900">My Wallet</h1>
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900">My Wallet</h1>
             </div>
           </div>
         </div>

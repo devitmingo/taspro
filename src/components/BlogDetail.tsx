@@ -32,7 +32,7 @@ export default function BlogDetail({ blog, onBack }: BlogDetailProps) {
     <div className="mx-auto px-4">
       <p className="text-orange-500 text-sm font-semibold uppercase">Learn</p>
 
-      <h1 className="text-[32px] font-semibold mt-2">
+      <h1 className="text-xl sm:text-3xl font-bold mt-2">
         Remote Collaboration: Best Practices, Challenges, and Tools
       </h1>
 
@@ -47,7 +47,7 @@ export default function BlogDetail({ blog, onBack }: BlogDetailProps) {
         </span>
       </div>
 
-      <div className="mt-6 space-y-4 text-[16px] text-gray-700 leading-relaxed">
+      <div className="mt-6 space-y-4 text-sm sm:text-base text-gray-700 leading-relaxed">
         <p>
           Keeping your home appliances in peak operating condition requires regular maintenance and timely inspections. Preventative care not only helps avoid costly emergency repairs, but also reduces monthly electricity costs and ensures your equipment lasts for years to come.
         </p>

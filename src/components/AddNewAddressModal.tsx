@@ -272,7 +272,7 @@ const AddNewAddressModal = ({
           tabIndex={0}
           className="max-h-[80vh] overflow-y-auto pr-2 modal-scrollable focus:outline-none"
         >
-          <h2 className="text-2xl font-extrabold text-center text-gray-900 mb-1">
+          <h2 className="text-lg sm:text-xl font-bold text-center text-gray-900 mb-1">
             {initialData ? "Edit Address" : "Add New Address"}
           </h2>
           <p className="text-xs text-gray-500 mb-6 text-center">

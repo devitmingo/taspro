@@ -238,7 +238,7 @@ const AmcServicesPage = () => {
             <aside className="w-full lg:basis-[30%] lg:max-w-[30%] space-y-4">
               {/* Billing details */}
               <div className=" rounded-[12px] p-4 shadow-sm">
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-4">
                   AMC Billing Details
                 </h2>
 
@@ -287,7 +287,7 @@ const AmcServicesPage = () => {
 
               {/* Schedule table */}
               <div className="bg-[#f7f7f7] dark:bg-gray-400 rounded-[12px] p-4 shadow-sm">
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-4">
                   AMC Schedule
                 </h2>
 

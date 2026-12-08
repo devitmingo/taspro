@@ -79,7 +79,7 @@ export default function NotificationsPage() {
             <ArrowLeft className="w-7 h-7" />
           </button>
 
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Notifications</h1>
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">Notifications</h1>
         </div>
 
         {!isLogged ? (
@@ -123,7 +123,7 @@ export default function NotificationsPage() {
           <div className="space-y-8">
             {notifications.map((section: any, index: number) => (
               <div key={index} className="space-y-3">
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-400">
+                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-400">
                   {section.title}
                 </h2>
 

@@ -98,7 +98,7 @@ const RateCardContent = () => {
             <ArrowLeft size={22} className="text-gray-800" />
           </button>
 
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Rate Card</h1>
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900">Rate Card</h1>
         </div>
 
         {loading ? (
@@ -122,7 +122,7 @@ const RateCardContent = () => {
                 className="w-full bg-black text-white px-5 py-4 flex justify-between items-center transition-colors hover:bg-neutral-900"
               >
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg sm:text-xl font-semibold">Electrical Parts</h2>
+                  <h2 className="text-base sm:text-lg font-bold">Electrical Parts</h2>
                   <span className="text-xs bg-neutral-800 text-gray-300 px-2 py-0.5 rounded-full">
                     {electricalParts.length}
                   </span>
@@ -198,7 +198,7 @@ const RateCardContent = () => {
                 className="w-full bg-black text-white px-5 py-4 flex justify-between items-center transition-colors hover:bg-neutral-900"
               >
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg sm:text-xl font-semibold">Spare Parts</h2>
+                  <h2 className="text-base sm:text-lg font-bold">Spare Parts</h2>
                   <span className="text-xs bg-neutral-800 text-gray-300 px-2 py-0.5 rounded-full">
                     {spareParts.length}
                   </span>

@@ -286,29 +286,39 @@ export default function InvoiceModal({
     const element = document.getElementById("printable-invoice");
     if (!element) return;
 
+    let fixStyle: HTMLStyleElement | null = null;
     try {
       setIsDownloading(true);
 
-      // Clone element into offscreen container with fixed desktop A4 width (794px at 96 DPI)
-      // This prevents responsive collapse or distortion on mobile/tablet viewports
+      // Override Tailwind Preflight's `img { display: block }` for html2canvas's
+      // FontMetrics probe element on document.body so text baseline matches CSS layout.
+      fixStyle = document.createElement("style");
+      fixStyle.setAttribute("data-pdf-fontmetrics-fix", "true");
+      fixStyle.textContent = `
+        img[width="1"][height="1"][src^="data:image/gif"] {
+          display: inline !important;
+        }
+      `;
+      document.head.appendChild(fixStyle);
+
+      // Clone element cleanly in-memory without offscreen fixed positioning
+      // (position: fixed; left: -9999px causes html2pdf's container capture to render blank)
       const clone = element.cloneNode(true) as HTMLElement;
       clone.id = "printable-invoice-pdf-clone";
-      clone.style.width = "794px";
-      clone.style.maxWidth = "794px";
-      clone.style.minWidth = "794px";
-      clone.style.padding = "28px 32px";
+      clone.style.position = "static";
+      clone.style.left = "auto";
+      clone.style.top = "auto";
+      clone.style.zIndex = "auto";
+      clone.style.width = "100%";
+      clone.style.maxWidth = "none";
+      clone.style.minWidth = "0";
+      clone.style.padding = "20px 24px";
       clone.style.margin = "0";
       clone.style.background = "#ffffff";
       clone.style.boxSizing = "border-box";
-      clone.style.position = "fixed";
-      clone.style.left = "-9999px";
-      clone.style.top = "0";
-      clone.style.zIndex = "-9999";
       clone.style.borderRadius = "0";
       clone.style.border = "none";
       clone.style.boxShadow = "none";
-
-      document.body.appendChild(clone);
 
       // @ts-ignore
       const html2pdfModule: any = await import("html2pdf.js");
@@ -322,24 +332,45 @@ export default function InvoiceModal({
         html2canvas: {
           scale: 2,
           useCORS: true,
-          letterRendering: true,
+          backgroundColor: "#ffffff",
+          logging: false,
           scrollY: 0,
           scrollX: 0,
           windowWidth: 1024,
+          onclone: (clonedDoc: Document) => {
+            const pdfStyle = clonedDoc.createElement("style");
+            pdfStyle.textContent = `
+              img[width="1"][height="1"][src^="data:image/gif"] {
+                display: inline !important;
+              }
+            `;
+            clonedDoc.head.appendChild(pdfStyle);
+
+            const overlay = clonedDoc.querySelector(".html2pdf__overlay") as HTMLElement | null;
+            if (overlay) {
+              overlay.style.opacity = "1";
+              overlay.style.position = "absolute";
+              overlay.style.top = "0";
+              overlay.style.left = "0";
+              overlay.style.bottom = "auto";
+              overlay.style.height = "auto";
+              overlay.style.overflow = "visible";
+              overlay.style.backgroundColor = "#ffffff";
+            }
+            const container = clonedDoc.querySelector(".html2pdf__container") as HTMLElement | null;
+            if (container) {
+              container.style.position = "relative";
+              container.style.margin = "0 auto";
+              container.style.backgroundColor = "#ffffff";
+            }
+          },
         },
         jsPDF: { unit: "mm" as const, format: "a4", orientation: "portrait" as const },
       };
 
       await html2pdf().set(opt).from(clone).save();
-      if (document.body.contains(clone)) {
-        document.body.removeChild(clone);
-      }
     } catch (err) {
       console.error("PDF generation error, attempting direct download link:", err);
-      const existingClone = document.getElementById("printable-invoice-pdf-clone");
-      if (existingClone && document.body.contains(existingClone)) {
-        document.body.removeChild(existingClone);
-      }
       // Fallback: If backend invoice link exists, trigger direct download
       if (isInvoice && bookingDetails?.invoice) {
         const link = document.createElement("a");
@@ -351,6 +382,9 @@ export default function InvoiceModal({
         document.body.removeChild(link);
       }
     } finally {
+      if (fixStyle && fixStyle.parentNode) {
+        fixStyle.parentNode.removeChild(fixStyle);
+      }
       setIsDownloading(false);
     }
   };
@@ -493,7 +527,7 @@ export default function InvoiceModal({
 
               <div className="sm:text-right space-y-1.5 shrink-0">
                 <div
-                  className={`inline-block px-3 py-1 rounded-lg text-sm font-black tracking-wider uppercase border ${
+                  className={`block sm:ml-auto w-fit px-3.5 py-1.5 rounded-lg text-sm font-black leading-tight tracking-wider uppercase border ${
                     isInvoice
                       ? "bg-emerald-50 text-emerald-800 border-emerald-300"
                       : "bg-orange-50 text-orange-800 border-orange-300"
@@ -504,7 +538,7 @@ export default function InvoiceModal({
                 <div className="text-[11px] text-gray-500 font-medium">
                   {isInvoice ? "Original for Recipient" : "Cost Estimate / Quotation"}
                 </div>
-                <div className="space-y-0.5 pt-1 text-[11px]">
+                <div className="space-y-1 pt-1 text-[11px]">
                   <p>
                     <span className="text-gray-400 font-medium">Doc No: </span>
                     <strong className="font-mono text-gray-900">{docNumber}</strong>
@@ -517,10 +551,10 @@ export default function InvoiceModal({
                     <span className="text-gray-400 font-medium">Booking ID: </span>
                     <strong className="font-mono text-gray-800">{bookingNo}</strong>
                   </p>
-                  <p>
-                    <span className="text-gray-400 font-medium">Payment: </span>
+                  <div className="flex items-center sm:justify-end gap-1.5">
+                    <span className="text-gray-400 font-medium">Payment:</span>
                     <span
-                      className={`inline-block px-1.5 py-0.2 rounded font-bold text-[10px] ${
+                      className={`inline-block px-2 py-0.5 rounded font-bold text-[10px] leading-tight ${
                         balanceDue === 0
                           ? "bg-emerald-100 text-emerald-800"
                           : "bg-amber-100 text-amber-800"
@@ -528,7 +562,7 @@ export default function InvoiceModal({
                     >
                       {balanceDue === 0 ? "PAID" : "PENDING"}
                     </span>
-                  </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -573,30 +607,39 @@ export default function InvoiceModal({
                   </p>
                 </div>
 
-                {/* Warranty Badge matching reference image */}
+                {/* Warranty Badge matching modal (block w-fit prevents html2canvas inlineLevel overpaint) */}
                 <div className="pt-1">
-                  <div className="inline-flex items-center gap-3 px-3 py-1.5 bg-white rounded-xl border border-gray-300 shadow-2xs">
-                    <svg
-                      className="w-5 h-5 text-gray-800 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                    <div className="w-[1.5px] h-6 bg-gray-300 shrink-0" />
-                    <div className="text-left">
-                      <div className="text-[10px] font-bold text-gray-900 leading-tight">
-                        Service Warranty
-                      </div>
-                      <div className="text-xs font-black text-gray-950 leading-tight">
-                        {serviceItems[0]?.warranty_days || 30} Days
-                      </div>
-                    </div>
+                  <div className="block w-fit bg-white rounded-xl border border-gray-300 px-3 py-1.5">
+                    <table className="border-collapse">
+                      <tbody>
+                        <tr>
+                          <td className="pr-2.5 align-middle">
+                            <svg
+                              width="20"
+                              height="20"
+                              className="w-5 h-5 text-gray-800"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#1f2937"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                              <path d="m9 12 2 2 4-4" />
+                            </svg>
+                          </td>
+                          <td className="pl-2.5 border-l border-gray-300 text-left align-middle">
+                            <div className="text-[10px] font-bold text-gray-900 leading-tight">
+                              Service Warranty
+                            </div>
+                            <div className="text-xs font-black text-gray-950 leading-tight">
+                              {serviceItems[0]?.warranty_days || 30} Days
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
@@ -694,13 +737,13 @@ export default function InvoiceModal({
             {/* Calculations Breakdown & Amount in Words */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 items-start">
               <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-orange-50/60 border border-orange-100">
-                  <span className="text-[10px] font-bold text-[#FF6A00] uppercase tracking-wider block mb-0.5">
+                <div className="p-3.5 rounded-xl bg-orange-50/60 border border-orange-100 space-y-1">
+                  <div className="text-[10px] font-bold text-[#FF6A00] uppercase tracking-wider leading-snug">
                     Amount in Words
-                  </span>
-                  <p className="font-bold text-xs text-gray-900 italic">
+                  </div>
+                  <div className="font-bold text-xs text-gray-900 italic leading-relaxed">
                     {numberToWords(totalAmount)}
-                  </p>
+                  </div>
                 </div>
 
                 <div className="space-y-1 text-[10px] text-gray-500">
@@ -764,28 +807,37 @@ export default function InvoiceModal({
 
             {/* Footer: Warranty Card & System Generated Notice */}
             <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="inline-flex items-center gap-3.5 px-4 py-2 bg-white rounded-xl border border-gray-300 shadow-2xs">
-                <svg
-                  className="w-6 h-6 text-gray-800 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-                <div className="w-[1.5px] h-7 bg-gray-300 shrink-0" />
-                <div className="text-left">
-                  <div className="text-xs font-bold text-gray-900 leading-tight">
-                    Service Warranty
-                  </div>
-                  <div className="text-sm font-black text-gray-950 leading-tight">
-                    {serviceItems[0]?.warranty_days || 30} Days
-                  </div>
-                </div>
+              <div className="block w-fit bg-white rounded-xl border border-gray-300 px-4 py-2">
+                <table className="border-collapse">
+                  <tbody>
+                    <tr>
+                      <td className="pr-3 align-middle">
+                        <svg
+                          width="24"
+                          height="24"
+                          className="w-6 h-6 text-gray-800"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#1f2937"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                          <path d="m9 12 2 2 4-4" />
+                        </svg>
+                      </td>
+                      <td className="pl-3 border-l border-gray-300 text-left align-middle">
+                        <div className="text-xs font-bold text-gray-900 leading-tight">
+                          Service Warranty
+                        </div>
+                        <div className="text-sm font-black text-gray-950 leading-tight">
+                          {serviceItems[0]?.warranty_days || 30} Days
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
 
               <div className="text-center sm:text-right space-y-1">

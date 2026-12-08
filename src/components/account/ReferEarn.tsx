@@ -186,7 +186,7 @@ export default function ReferEarn({ setActiveView, profile }: Props) {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">
               Refer & Earn
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">
@@ -212,7 +212,7 @@ export default function ReferEarn({ setActiveView, profile }: Props) {
               <Sparkles className="w-3.5 h-3.5" />
               <span>Invite Friends, Get ₹200 Each</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-snug">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight leading-snug">
               Give ₹100 Off, Get ₹200 in Coins! 🎁
             </h2>
             <p className="text-xs sm:text-sm text-gray-600 mt-1.5 leading-relaxed">

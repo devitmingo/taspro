@@ -45,7 +45,7 @@ const finalServices: HandymanItem[] =
 
   return (
     <section className="py-5 max-w-[90%] mx-auto lg:px-8">
-      <h2 className="text-2xl md:text-2xl font-bold text-foreground dark:text-gray-200 mb-6">
+      <h2 className="text-base sm:text-2xl font-bold text-foreground dark:text-gray-200 mb-6">
         Handyman Services
       </h2>
 

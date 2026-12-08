@@ -31,11 +31,11 @@ export default function ProfileCard({ profile }: { profile: any }) {
         </div>
       )}
 
-      <h4 className="font-semibold text-[#0A0F0D] dark:text-white text-[16px]">
+      <h4 className="font-semibold text-[#0A0F0D] dark:text-white text-sm sm:text-base">
         {displayName}
       </h4>
 
-      <p className="text-[#808080] text-[14px] dark:text-gray-200">
+      <p className="text-[#808080] text-xs sm:text-sm dark:text-gray-200">
         {profile?.email || "No email added"}
       </p>
 
@@ -44,7 +44,7 @@ export default function ProfileCard({ profile }: { profile: any }) {
           text="My Bookings"
           width="w-[150px] md:w-[185px]"
           height="h-[35px]"
-          textClassName="text-[16px]"
+          textClassName="text-xs sm:text-sm"
           onClick={() => router.push("/my-booking")}
         />
 
@@ -52,7 +52,7 @@ export default function ProfileCard({ profile }: { profile: any }) {
           text="Help Center"
           width="w-[150px] md:w-[185px]"
           height="h-[35px]"
-          textClassName="text-[16px]"
+          textClassName="text-xs sm:text-sm"
           onClick={() => router.push("/contact-us")}
         />
       </div>

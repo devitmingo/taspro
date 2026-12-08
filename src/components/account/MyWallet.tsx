@@ -367,7 +367,7 @@ export default function MyWallet({ setActiveView, profile }: Props) {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">
               My Wallet
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">

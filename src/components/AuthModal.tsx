@@ -705,7 +705,7 @@ export default function AuthModal({
                   <div className="w-10 h-1 bg-[#FF6A00] rounded-full mb-3.5"></div>
 
                   {/* Title & Subtitle */}
-                  <h2 className="text-2xl font-black text-gray-900 tracking-tight leading-tight">
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight leading-tight">
                     Welcome Back!
                   </h2>
                   <p className="text-xs text-gray-400 mt-1 mb-5">
@@ -852,7 +852,7 @@ export default function AuthModal({
                     <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
                   </div>
 
-                  <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-tight">
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight leading-tight">
                     OTP Verification
                   </h2>
                   <p className="text-xs text-gray-500 mt-1 mb-5">
@@ -927,7 +927,7 @@ export default function AuthModal({
               <div className="w-10 h-1 bg-[#FF6A00] rounded-full mb-3"></div>
 
               {/* Title & Subtitle */}
-              <h2 className="text-2xl font-black text-gray-900 tracking-tight leading-tight">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight leading-tight">
                 Create an Account
               </h2>
               <p className="text-xs text-gray-400 mt-1 mb-4">

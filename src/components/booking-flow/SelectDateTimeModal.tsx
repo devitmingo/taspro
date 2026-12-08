@@ -264,7 +264,7 @@ export const SelectDateTimeModal: React.FC<SelectDateTimeModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
               Schedule Your Service
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 mt-1">

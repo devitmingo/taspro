@@ -35,7 +35,7 @@ function CompleteProfileLocationPageContent() {
           {/* Left Side - White */}
           <div className="w-1/2 bg-white p-12 flex flex-col justify-center">
             <div className="mb-8">
-              <h1 className="text-4xl font-bold text-gray-900 mb-2">Profile Update Required</h1>
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2">Profile Update Required</h1>
               <p className="text-gray-600">Please complete your profile using the new form</p>
             </div>
             

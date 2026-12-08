@@ -50,6 +50,7 @@ import {
   Truck,
   Briefcase,
   UserCheck,
+  Percent,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import BookingDetailsModal from "@/components/BookingDetailsModal";
@@ -1257,6 +1258,39 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
     return hasVisitedOrCompletedStep;
   })();
 
+  const isCancelled = (() => {
+    const mainStatus = String(
+      bookingDetails?.delivery_status?.status ||
+      selectedBooking?.status ||
+      bookingDetails?.booking?.status ||
+      ""
+    ).toLowerCase().trim();
+
+    const workStatus = String(
+      selectedBooking?.work_status ||
+      bookingDetails?.booking?.work_status ||
+      ""
+    ).toLowerCase().trim();
+
+    const timelineText = String(
+      selectedBooking?.timeline_status || ""
+    ).toLowerCase().trim();
+
+    if (
+      mainStatus.includes("cancel") ||
+      mainStatus.includes("reject") ||
+      workStatus.includes("cancel") ||
+      timelineText.includes("cancel")
+    ) {
+      return true;
+    }
+
+    return bTracking.some((step: any) => {
+      const title = String(step.title || step.raw_status || step.key || "").toLowerCase();
+      return title.includes("cancel") && (step.status === "completed" || step.status === "in_progress");
+    });
+  })();
+
   const currentBookingId =
     bBooking?.booking_no ||
     bBooking?.booking_id ||
@@ -1370,6 +1404,10 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
     0;
 
   const handleMakePayment = async () => {
+    if (isCancelled) {
+      toast.error("Payment is disabled for cancelled bookings.");
+      return;
+    }
     if (isPaidInFull || balanceDue <= 0) {
       toast.success("Payment is already completed for this booking.");
       return;
@@ -1581,6 +1619,10 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
   };
 
   const handleCashPayment = async () => {
+    if (isCancelled) {
+      toast.error("Payment is disabled for cancelled bookings.");
+      return;
+    }
     if (balanceDue <= 0 || isPaidInFull) {
       toast.error("No pending balance to pay.");
       return;
@@ -1713,7 +1755,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
 
   return (
     <div className="min-h-screen bg-white pb-24 w-full max-w-full overflow-x-hidden">
-      <div className="w-full 2xl:w-[85%] mx-auto px-4 sm:px-5 py-5 sm:py-7 space-y-4 sm:space-y-6 w-full max-w-full overflow-x-hidden">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-4 sm:space-y-6 overflow-x-hidden">
         {/* Content Area */}
         {showChatBot ? (
           <div className="flex justify-center items-start w-full max-w-full">
@@ -1758,7 +1800,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-2">
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">
                     Booking Details
                   </h1>
                   <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -1768,31 +1810,45 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
 
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
                   {/* Timeline Badge */}
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Timeline:</span>
-                    <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${getTimelineStatusBadge(currentStep?.title || currentStep?.raw_status || currentStatus).bg} font-bold text-xs shadow-2xs`}>
-                      <div className={`w-2 h-2 rounded-full ${getTimelineStatusBadge(currentStep?.title || currentStep?.raw_status || currentStatus).dot}`} />
-                      <span>{currentStep?.title || currentStep?.raw_status || (currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1))}</span>
-                    </div>
-                  </div>
+                  {(() => {
+                    const timelineLabel = isCancelled
+                      ? "Cancelled"
+                      : currentStep?.title || currentStep?.raw_status || currentStatus;
+                    const badgeStyle = getTimelineStatusBadge(timelineLabel);
+                    return (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Timeline:</span>
+                        <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${badgeStyle.bg} font-bold text-xs shadow-2xs`}>
+                          <div className={`w-2 h-2 rounded-full ${badgeStyle.dot}`} />
+                          <span>{badgeStyle.label}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Payment Badge */}
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Payment:</span>
                     <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${
-                      isPaidInFull || (balanceDue === 0 && totalAmount > 0)
+                      isCancelled
+                        ? "bg-gray-100 text-gray-600 border-gray-200"
+                        : isPaidInFull || (balanceDue === 0 && totalAmount > 0)
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : totalPaid > 0
                         ? "bg-blue-50 text-blue-700 border-blue-200"
                         : "bg-orange-50 text-[#FF6A00] border-orange-200"
                     } font-bold text-xs shadow-2xs`}>
-                      {isPaidInFull || (balanceDue === 0 && totalAmount > 0) ? (
+                      {isCancelled ? (
+                        <XCircle className="w-3.5 h-3.5 text-gray-500" />
+                      ) : isPaidInFull || (balanceDue === 0 && totalAmount > 0) ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       ) : (
                         <Clock className="w-3.5 h-3.5 text-[#FF6A00]" />
                       )}
                       <span>
-                        {isPaidInFull || (balanceDue === 0 && totalAmount > 0)
+                        {isCancelled
+                          ? "Payment Disabled"
+                          : isPaidInFull || (balanceDue === 0 && totalAmount > 0)
                           ? "Paid"
                           : totalPaid > 0
                           ? "Partially Paid"
@@ -1804,10 +1860,10 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
               </div>
             </div>
 
-            {/* 2. Main Two-Column Layout */}
+            {/* 2. Main Two-Column Layout (8:4 ratio matching Order Confirmation) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* LEFT COLUMN: 7 cols */}
-              <div className="lg:col-span-7 space-y-6">
+              {/* LEFT COLUMN: 8 cols */}
+              <div className="lg:col-span-8 space-y-6">
                 {/* 1. Service Provider Header Card */}
                 <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
                   <div className="flex items-center gap-4 min-w-0">
@@ -1822,7 +1878,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight truncate">
+                      <h2 className="text-base sm:text-xl font-bold text-gray-900 tracking-tight truncate">
                         {currentServiceTitle}
                       </h2>
                       <div className="flex items-center gap-1.5 mt-1.5 text-xs sm:text-sm">
@@ -1990,23 +2046,34 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                   </div>
                 </div>
 
-                {/* 3. Booking Timeline Card (Matching Image 2 Reference) */}
-                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-gray-100 shadow-xs">
-                  <div className="flex items-center gap-2.5 mb-6">
-                    <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#FF6A00] flex items-center justify-center border border-orange-100">
-                      <CalendarClock className="w-4 h-4" />
+                {/* 3. Booking Timeline Card */}
+                <div className={`bg-white rounded-2xl p-5 sm:p-6 border shadow-xs ${isCancelled ? "border-rose-200 bg-rose-50/15" : "border-gray-100"}`}>
+                  <div className="flex items-center justify-between gap-3 mb-6">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${isCancelled ? "bg-rose-50 text-rose-600 border-rose-200" : "bg-orange-50 text-[#FF6A00] border-orange-100"}`}>
+                        {isCancelled ? <XCircle className="w-4 h-4" /> : <CalendarClock className="w-4 h-4" />}
+                      </div>
+                      <div>
+                        <h3 className="font-extrabold text-base sm:text-lg text-gray-900 leading-tight">
+                          Booking Timeline
+                        </h3>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {isCancelled
+                            ? "This booking has been cancelled"
+                            : "Track the real-time progress of your service booking"}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-extrabold text-base sm:text-lg text-gray-900 leading-tight">
-                        Booking Timeline
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        Track the real-time progress of your service booking
-                      </p>
-                    </div>
+
+                    {isCancelled && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold shrink-0">
+                        <span className="w-2 h-2 rounded-full bg-rose-600" />
+                        <span>Cancelled</span>
+                      </span>
+                    )}
                   </div>
 
-                  {/* Horizontal 4 Steps Timeline */}
+                  {/* Horizontal Timeline */}
                   {(() => {
                     const findStep = (keyword: string) =>
                       bTracking.find(
@@ -2020,6 +2087,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                     const step2 = findStep("assign") || findStep("vendor") || findStep("provider");
                     const step3 = findStep("visit");
                     const step4 = findStep("deliver") || findStep("complet");
+                    const cancelStep = findStep("cancel");
 
                     const isStep1Done = true;
                     const isStep2Done = Boolean(
@@ -2036,14 +2104,134 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                       currentStatus?.toLowerCase() === "completed"
                     );
                     const isStep4Done = Boolean(
-                      step4?.status === "completed" ||
-                      currentStatus?.toLowerCase() === "completed"
+                      !isCancelled &&
+                      (step4?.status === "completed" ||
+                        currentStatus?.toLowerCase() === "completed")
                     );
 
                     const step1Time = step1?.time || currentBookingDate || "";
                     const step2Time = isStep2Done ? (step2?.time || "") : null;
                     const step3Time = isStep3Done ? (step3?.time || "") : null;
                     const step4Time = isStep4Done ? (step4?.time || "") : null;
+                    const cancelTime =
+                      cancelStep?.time ||
+                      bookingDetails?.delivery_status?.completed_date ||
+                      currentBookingDate ||
+                      "Cancelled";
+                    const cancelReasonTitle = bookingDetails?.delivery_status?.cancel_reason_title;
+                    const cancelReasonText = bookingDetails?.delivery_status?.cancel_reason_text || cancelStep?.desc;
+
+                    if (isCancelled) {
+                      const cancelledSteps = [
+                        {
+                          title: "Order Confirmed",
+                          isDone: true,
+                          isCancelledStep: false,
+                          time: step1Time,
+                        },
+                        ...(isStep2Done
+                          ? [
+                              {
+                                title: "Provider Assigned",
+                                isDone: true,
+                                isCancelledStep: false,
+                                time: step2Time || "Completed",
+                              },
+                            ]
+                          : []),
+                        ...(isStep3Done
+                          ? [
+                              {
+                                title: "Service Visit",
+                                isDone: true,
+                                isCancelledStep: false,
+                                time: step3Time || "Completed",
+                              },
+                            ]
+                          : []),
+                        {
+                          title: "Booking Cancelled",
+                          isDone: false,
+                          isCancelledStep: true,
+                          time: cancelTime,
+                        },
+                      ];
+
+                      const gridColsClass =
+                        cancelledSteps.length === 2
+                          ? "sm:grid-cols-2"
+                          : cancelledSteps.length === 3
+                          ? "sm:grid-cols-3"
+                          : "sm:grid-cols-4";
+
+                      return (
+                        <div className="space-y-4">
+                          <div className="relative pt-2 pb-1">
+                            {/* Highlighted Rose/Red Track */}
+                            <div className="hidden sm:block absolute top-[28px] left-[14%] right-[14%] h-1 bg-rose-200 z-0 rounded-full">
+                              <div className="h-full w-full bg-gradient-to-r from-[#FF6A00] to-rose-600 rounded-full" />
+                            </div>
+
+                            <div className={`grid grid-cols-1 ${gridColsClass} gap-6 sm:gap-2 relative z-10`}>
+                              {cancelledSteps.map((st) => (
+                                <div
+                                  key={st.title}
+                                  className="flex sm:flex-col items-center text-left sm:text-center gap-3.5 sm:gap-2.5"
+                                >
+                                  <div className="bg-white rounded-full p-1 shrink-0">
+                                    <div
+                                      className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
+                                        st.isCancelledStep
+                                          ? "bg-rose-600 text-white shadow-sm ring-4 ring-rose-100"
+                                          : "bg-[#FF6A00] text-white shadow-xs ring-4 ring-orange-100"
+                                      }`}
+                                    >
+                                      {st.isCancelledStep ? (
+                                        <XCircle className="w-5 h-5 stroke-[2.5]" />
+                                      ) : (
+                                        <Check className="w-5 h-5 stroke-[3]" />
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="min-w-0 flex-1 sm:flex-initial">
+                                    <span
+                                      className={`inline-block px-3.5 py-1 rounded-full text-xs font-bold transition-colors ${
+                                        st.isCancelledStep
+                                          ? "bg-rose-100 text-rose-800 border border-rose-300 shadow-xs"
+                                          : "bg-orange-50 text-orange-950 border border-orange-200/80 shadow-2xs"
+                                      }`}
+                                    >
+                                      {st.title}
+                                    </span>
+
+                                    <p
+                                      className={`text-[11px] font-medium mt-1 leading-tight ${
+                                        st.isCancelledStep ? "text-rose-700 font-semibold" : "text-gray-500"
+                                      }`}
+                                    >
+                                      {st.time}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5">
+                            <XCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
+                            <div className="text-xs space-y-0.5">
+                              <p className="font-bold text-rose-800">
+                                Enquiry Cancelled{cancelReasonTitle ? `: ${cancelReasonTitle}` : ""}
+                              </p>
+                              {cancelReasonText && cancelReasonText !== "Return Cancelled" && (
+                                <p className="text-rose-700/90 leading-relaxed">{cancelReasonText}</p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
 
                     const steps = [
                       {
@@ -2187,7 +2375,12 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                         <RefreshCw className="w-4 h-4" />
                         <span className="text-[11px] font-bold text-gray-500">Request Rework</span>
                       </div>
-                      {currentStatus.toLowerCase() === "completed" ? (
+                      {isCancelled ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
+                          <XCircle className="w-3 h-3 text-rose-500" />
+                          <span>Disabled (Cancelled)</span>
+                        </span>
+                      ) : currentStatus.toLowerCase() === "completed" ? (
                         <button
                           type="button"
                           onClick={() => toast.success("Rework request initiated. Support will contact you shortly.")}
@@ -2249,11 +2442,13 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                           {customerAltPhone && (
                             <button
                               type="button"
+                              disabled={isCancelled}
                               onClick={() => {
+                                if (isCancelled) return;
                                 setAlternateNumber(customerAltPhone.replace(/\D/g, "").slice(-10));
                                 setShowAlternateModal(true);
                               }}
-                              className="text-[#ff5500] hover:underline text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer ml-1"
+                              className="text-[#ff5500] hover:underline text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer ml-1 disabled:opacity-40 disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed"
                             >
                               <Pencil className="w-2.5 h-2.5" />
                               Edit
@@ -2266,11 +2461,13 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                           ) : (
                             <button
                               type="button"
+                              disabled={isCancelled}
                               onClick={() => {
+                                if (isCancelled) return;
                                 setAlternateNumber("");
                                 setShowAlternateModal(true);
                               }}
-                              className="text-xs font-bold text-[#ff5500] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                              className="text-xs font-bold text-[#ff5500] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed"
                             >
                               <span className="font-extrabold">+</span>
                               <span>Add Alternate Number</span>
@@ -2342,13 +2539,24 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                           </div>
 
                           <div className="pt-0.5">
-                            <a
-                              href={`tel:${providerPhone}`}
-                              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-orange-200 bg-orange-50/80 hover:bg-orange-100 text-[#FF6A00] font-bold text-xs transition-colors shadow-2xs cursor-pointer"
-                            >
-                              <Phone className="w-3.5 h-3.5" />
-                              <span>Call Now</span>
-                            </a>
+                            {isCancelled ? (
+                              <button
+                                type="button"
+                                disabled
+                                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200 bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>Call Now</span>
+                              </button>
+                            ) : (
+                              <a
+                                href={`tel:${providerPhone}`}
+                                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-orange-200 bg-orange-50/80 hover:bg-orange-100 text-[#FF6A00] font-bold text-xs transition-colors shadow-2xs cursor-pointer"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>Call Now</span>
+                              </a>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -2393,22 +2601,24 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-orange-50/50 border border-orange-100">
+                    <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border ${isCancelled ? "bg-rose-50/40 border-rose-200" : "bg-orange-50/50 border-orange-100"}`}>
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white text-[#FF6A00] border border-orange-200 flex items-center justify-center shrink-0 shadow-2xs">
-                          <Clock className="w-5 h-5" />
+                        <div className={`w-10 h-10 rounded-xl bg-white border flex items-center justify-center shrink-0 shadow-2xs ${isCancelled ? "text-rose-600 border-rose-200" : "text-[#FF6A00] border-orange-200"}`}>
+                          {isCancelled ? <XCircle className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
                         </div>
                         <div>
                           <div className="font-extrabold text-sm text-gray-900">
-                            Technician Assignment in Progress
+                            {isCancelled ? "No Technician Assigned" : "Technician Assignment in Progress"}
                           </div>
                           <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-                            A verified TASpro professional will be assigned to your booking shortly before your scheduled visit.
+                            {isCancelled
+                              ? "This booking was cancelled before a service professional was assigned."
+                              : "A verified TASpro professional will be assigned to your booking shortly before your scheduled visit."}
                           </p>
                         </div>
                       </div>
-                      <span className="self-start sm:self-center px-3 py-1.5 rounded-full bg-white border border-orange-200 text-[#FF6A00] text-xs font-extrabold shrink-0 shadow-2xs">
-                        Assigning Soon
+                      <span className={`self-start sm:self-center px-3 py-1.5 rounded-full bg-white border text-xs font-extrabold shrink-0 shadow-2xs ${isCancelled ? "border-rose-200 text-rose-700" : "border-orange-200 text-[#FF6A00]"}`}>
+                        {isCancelled ? "Cancelled" : "Assigning Soon"}
                       </span>
                     </div>
                   )}
@@ -2441,8 +2651,8 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                   </div>
                 </div>
 
-                {/* 7. Customer Review Card - only visible when service is visited/completed or has existing review */}
-                {(isVisitedOrCompleted || currentStatus?.toLowerCase() === "completed" || Boolean(bookingDetails?.review_details?.review_text)) && (
+                {/* 7. Customer Review Card - hidden when cancelled; visible when service is visited/completed or has existing review */}
+                {!isCancelled && (isVisitedOrCompleted || currentStatus?.toLowerCase() === "completed" || Boolean(bookingDetails?.review_details?.review_text)) && (
                   <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <Star className="w-5 h-5 text-amber-400 fill-amber-400 mt-0.5 shrink-0" />
@@ -2500,114 +2710,165 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                 )}
               </div>
 
-              {/* RIGHT COLUMN: 5 cols */}
-              <div className="lg:col-span-5 space-y-6">
-                {/* 1. Price Details Card */}
-                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-gray-100 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#FF6A00] flex items-center justify-center border border-orange-100">
-                      <Receipt className="w-4 h-4" />
+              {/* RIGHT COLUMN: 4 cols matching Order Confirmation */}
+              <div className="lg:col-span-4 space-y-5">
+                {/* 1. Price Details Card (matches Order Confirmation page) */}
+                <div className="bg-white border border-gray-200/90 rounded-2xl p-5 shadow-xs space-y-4">
+                  <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <div className="w-7 h-7 rounded-lg bg-orange-50 text-[#ff5500] flex items-center justify-center font-bold text-xs">
+                      ₹
                     </div>
-                    <h3 className="font-extrabold text-base sm:text-lg text-gray-900">
+                    <h3 className="text-base font-bold text-gray-900">
                       Price Details
                     </h3>
                   </div>
 
-                  <div className="space-y-2.5 text-xs">
-                    {serviceItems.map((item: any, idx: number) => {
-                      const qty = Number(item.qty || 1);
-                      const discountedUnitPrice = Number(item.discounted_price || item.price || 200);
-                      const discountPerItem = Number(item.discount || 0) / qty;
-                      const mrpUnitPrice =
-                        Number(item.price || item.unit_price || 0) > discountedUnitPrice
-                          ? Number(item.price || item.unit_price)
-                          : discountedUnitPrice + (discountPerItem > 0 ? discountPerItem : 36);
-                      const lineMRP = mrpUnitPrice * qty;
+                  {(() => {
+                    const totalItemCount =
+                      serviceItems.reduce((sum: number, it: any) => sum + Number(it.qty || it.quantity || 1), 0) +
+                        spareItems.reduce((sum: number, sp: any) => sum + Number(sp.qty || 1), 0) ||
+                      1;
 
-                      return (
-                        <div key={item.detail_id || idx} className="flex items-center justify-between text-gray-600">
-                          <span className="truncate pr-2">
-                            {item.subtitle || currentServiceTitle} ({qty} × ₹{mrpUnitPrice.toLocaleString("en-IN")})
-                          </span>
-                          <span className="font-semibold text-gray-800 shrink-0">
-                            ₹{lineMRP.toLocaleString("en-IN")}
-                          </span>
+                    const itemDiscountDisplay = Math.round(
+                      Number(bPayment?.item_discount || 0) + Number(bPayment?.special_discount || 0)
+                    );
+                    const couponDiscountDisplay = Math.round(
+                      Number(bPayment?.coupon_discount ?? (selectedBooking as any)?.coupon_discount_amt ?? 0)
+                    );
+                    const visitChargeDisplay = Math.round(Number(bPayment?.visit_charge || 0));
+                    const totalAmountRounded = Math.round(Number(totalAmount || 0));
+                    const rawGrossTotal = Math.round(
+                      Number(
+                        bPayment?.item_total ||
+                          serviceItems.reduce((sum: number, it: any) => {
+                            const qty = Number(it.qty || it.quantity || 1);
+                            const unit = Number(it.unit_price || it.price || it.discounted_price || 0);
+                            return sum + unit * qty;
+                          }, 0) +
+                          spareItems.reduce((sum: number, sp: any) => {
+                            const qty = Number(sp.qty || 1);
+                            return sum + Number(sp.total || Number(sp.price || 0) * qty || 0);
+                          }, 0) ||
+                          totalAmountRounded + itemDiscountDisplay + couponDiscountDisplay
+                      )
+                    );
+                    const totalMRPDisplay = Math.max(
+                      rawGrossTotal,
+                      totalAmountRounded + itemDiscountDisplay + couponDiscountDisplay
+                    );
+                    const savingsDisplay = itemDiscountDisplay + couponDiscountDisplay;
+                    const discountPercent =
+                      totalMRPDisplay > 0 && savingsDisplay > 0
+                        ? Math.round((savingsDisplay / totalMRPDisplay) * 100)
+                        : 0;
+                    const couponCodeText =
+                      bPayment?.coupon_code || (selectedBooking as any)?.coupon_code || "";
+
+                    return (
+                      <>
+                        <div className="space-y-1">
+                          <div className="divide-y divide-gray-100">
+                            {/* Total Item */}
+                            <div className="flex justify-between items-start pb-3.5">
+                              <div>
+                                <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">
+                                  Total Item ({totalItemCount})
+                                </p>
+                                <p className="text-xs text-gray-500 mt-0.5">(Inclusive of all taxes)</p>
+                              </div>
+                              <p className="text-sm sm:text-base font-bold text-[#0b1a30]">
+                                ₹{totalMRPDisplay.toLocaleString("en-IN")}
+                              </p>
+                            </div>
+
+                            {visitChargeDisplay > 0 && (
+                              <div className="flex justify-between items-center py-3.5">
+                                <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">
+                                  Visit &amp; Inspection Charge
+                                </p>
+                                <p className="text-sm sm:text-base font-bold text-[#0b1a30]">
+                                  ₹{visitChargeDisplay.toLocaleString("en-IN")}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Item Discount */}
+                            <div className="flex justify-between items-center py-3.5">
+                              <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">Item Discount</p>
+                              <p className="text-sm sm:text-base font-bold text-[#059669]">
+                                -₹{itemDiscountDisplay.toLocaleString("en-IN")}
+                              </p>
+                            </div>
+
+                            {/* Coupon Discount */}
+                            <div className="flex justify-between items-center py-3.5">
+                              <p className="text-sm sm:text-base font-semibold text-[#0b1a30]">
+                                Coupon Discount {couponCodeText ? `(${couponCodeText})` : ""}
+                              </p>
+                              <p className="text-sm sm:text-base font-bold text-[#059669]">
+                                {couponDiscountDisplay > 0
+                                  ? `-₹${couponDiscountDisplay.toLocaleString("en-IN")}`
+                                  : "-₹0"}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Total Amount */}
+                          <div className="bg-[#f4f6f8] rounded-xl px-4 py-3.5 flex justify-between items-center mt-2">
+                            <span className="font-bold text-base sm:text-lg text-[#0b1a30]">
+                              Total Amount
+                            </span>
+                            <span className="text-xl sm:text-2xl font-black text-[#0b1a30] tracking-tight">
+                              ₹{totalAmountRounded.toLocaleString("en-IN")}
+                            </span>
+                          </div>
                         </div>
-                      );
-                    })}
 
-                    {spareItems.map((spare: any, idx: number) => (
-                      <div key={spare.booking_spare_id || idx} className="flex items-center justify-between text-gray-600">
-                        <span className="truncate pr-2">
-                          {spare.subtitle || "Spare Part"} ({spare.qty || 1} × ₹{Number(spare.price || 0).toLocaleString("en-IN")})
-                        </span>
-                        <span className="font-semibold text-gray-800 shrink-0">
-                          ₹{Number(spare.total || spare.price * spare.qty || 0).toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                    ))}
+                        {/* Paid & Balance due pills */}
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                          <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-between">
+                            <div className="flex items-center gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-[11px] font-bold text-emerald-800">Total Paid</span>
+                            </div>
+                            <span className="text-xs font-black text-emerald-700">₹{Math.round(totalPaid).toLocaleString("en-IN")}</span>
+                          </div>
 
-                    {Number(bPayment?.visit_charge || 0) > 0 && (
-                      <div className="flex items-center justify-between text-gray-600">
-                        <span>Visit &amp; Inspection Charge</span>
-                        <span className="font-semibold text-gray-800">₹{Number(bPayment.visit_charge).toLocaleString("en-IN")}</span>
-                      </div>
-                    )}
+                          <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-between">
+                            <div className="flex items-center gap-1.5">
+                              <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                              <span className="text-[11px] font-bold text-rose-800">Balance Due</span>
+                            </div>
+                            <span className="text-xs font-black text-rose-700">₹{Math.round(balanceDue).toLocaleString("en-IN")}</span>
+                          </div>
+                        </div>
 
-                    {Number((bPayment?.item_discount || 0) + (Number(bPayment?.special_discount) || 0)) > 0 && (
-                      <div className="flex items-center justify-between text-green-600 font-semibold">
-                        <span>Item Discount</span>
-                        <span>-₹{Number((bPayment?.item_discount || 0) + (Number(bPayment?.special_discount) || 0)).toLocaleString("en-IN")}</span>
-                      </div>
-                    )}
-
-                    {Number((selectedBooking as any)?.coupon_discount_amt || 0) > 0 && (
-                      <div className="flex items-center justify-between text-green-600 font-semibold">
-                        <span>Coupon Discount</span>
-                        <span>-₹{Number((selectedBooking as any)?.coupon_discount_amt).toLocaleString("en-IN")}</span>
-                      </div>
-                    )}
-
-                    {/* Taxes & GST line */}
-                    <div className="flex items-center justify-between text-xs text-gray-500 pt-0.5">
-                      <span className="flex items-center gap-1">
-                        <span>Taxes (18% GST)</span>
-                        <span className="text-[10px] text-gray-400">Included</span>
-                      </span>
-                      <span className="font-semibold text-gray-800">
-                        ₹{Number(bPayment?.taxes_and_fees || Math.round((totalAmount || 400) * 0.18 / 1.18)).toLocaleString("en-IN")} (Included)
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <div>
-                      <div className="text-xs sm:text-sm font-extrabold text-gray-900">Total Amount</div>
-                      <div className="text-[10px] text-green-700 font-medium">(Inclusive of all taxes &amp; GST)</div>
-                    </div>
-                    <div className="text-xl sm:text-2xl font-black text-gray-900">
-                      ₹{totalAmount.toLocaleString("en-IN")}
-                    </div>
-                  </div>
-
-                  {/* Paid & Balance due pills */}
-                  <div className="grid grid-cols-2 gap-2.5 pt-2">
-                    <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-[11px] font-bold text-emerald-800">Total Paid</span>
-                      </div>
-                      <span className="text-xs font-black text-emerald-700">₹{totalPaid.toLocaleString("en-IN")}</span>
-                    </div>
-
-                    <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                        <span className="text-[11px] font-bold text-rose-800">Balance Due</span>
-                      </div>
-                      <span className="text-xs font-black text-rose-700">₹{balanceDue.toLocaleString("en-IN")}</span>
-                    </div>
-                  </div>
+                        {/* Green Savings Pill */}
+                        {savingsDisplay > 0 && (
+                          <div className="bg-emerald-50 border border-emerald-200/70 rounded-xl p-3 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                <Percent className="w-3.5 h-3.5" />
+                              </div>
+                              <div>
+                                <p className="text-[10px] text-emerald-600 font-medium uppercase">
+                                  You saved
+                                </p>
+                                <p className="text-xs font-bold text-emerald-800">
+                                  ₹{savingsDisplay.toLocaleString("en-IN")} on this order
+                                </p>
+                              </div>
+                            </div>
+                            {discountPercent > 0 && (
+                              <span className="bg-emerald-600 text-white font-extrabold text-[11px] px-2 py-0.5 rounded-md">
+                                {discountPercent}% OFF
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 {/* 2. Payment Information Card */}
@@ -2626,16 +2887,20 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                       <span className="text-gray-500 font-medium">Payment Status</span>
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                          isPaidInFull || (balanceDue === 0 && totalAmount > 0)
+                          isCancelled
+                            ? "bg-gray-100 border border-gray-200 text-gray-600"
+                            : isPaidInFull || (balanceDue === 0 && totalAmount > 0)
                             ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
                             : totalPaid > 0
                             ? "bg-blue-50 border border-blue-200 text-blue-700"
                             : "bg-orange-50 border border-orange-200 text-[#FF6A00]"
                         }`}
                       >
-                        <Clock className="w-3.5 h-3.5" />
+                        {isCancelled ? <XCircle className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                         <span>
-                          {isPaidInFull || (balanceDue === 0 && totalAmount > 0)
+                          {isCancelled
+                            ? "Cancelled (Disabled)"
+                            : isPaidInFull || (balanceDue === 0 && totalAmount > 0)
                             ? "Payment Completed"
                             : totalPaid > 0
                             ? "Partially Paid"
@@ -2653,8 +2918,29 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                     </div>
                   </div>
 
-                  {/* Payment Mode Selector: Online only; COD is updated by vendor */}
-                  {!isPaidInFull && balanceDue > 0 ? (
+                  {/* Payment Mode Selector: disabled when cancelled */}
+                  {isCancelled ? (
+                    <div className="space-y-3 pt-1">
+                      <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 flex items-start gap-2.5 text-xs text-gray-500 leading-relaxed opacity-75">
+                        <Lock className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-bold text-gray-700">Payment Disabled</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">
+                            Payment options are disabled because this booking was cancelled.
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full py-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 bg-gray-200 text-gray-500 cursor-not-allowed"
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        <span>Pay Online Disabled</span>
+                      </button>
+                    </div>
+                  ) : !isPaidInFull && balanceDue > 0 ? (
                     <div className="space-y-3 pt-1">
                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
                         <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
@@ -2790,8 +3076,8 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                       <span>Download Estimate (PDF)</span>
                     </button>
 
-                    {/* Tax Invoice ONLY shows after payment is completed */}
-                    {isPaidInFull || (balanceDue === 0 && totalAmount > 0) || paymentStatusRaw === "paid" ? (
+                    {/* Tax Invoice ONLY shows after payment is completed (and not cancelled) */}
+                    {!isCancelled && (isPaidInFull || (balanceDue === 0 && totalAmount > 0) || paymentStatusRaw === "paid") ? (
                       <button
                         type="button"
                         onClick={() => handleOpenDocument("invoice")}
@@ -2803,7 +3089,9 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                     ) : (
                       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-center">
                         <p className="text-[11px] text-slate-500 font-medium">
-                          Tax Invoice will be available once payment is completed.
+                          {isCancelled
+                            ? "Tax Invoice is unavailable for cancelled bookings."
+                            : "Tax Invoice will be available once payment is completed."}
                         </p>
                       </div>
                     )}
@@ -2834,21 +3122,35 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
                     </button>
                   </div>
 
-                  {!isVisitedOrCompleted && (
+                  {(isCancelled || !isVisitedOrCompleted) && (
                     <div className="space-y-2.5 pt-2">
                       <button
                         type="button"
-                        onClick={() => setShowCancelModal(true)}
-                        className="w-full py-3 rounded-xl bg-[#FF3B30] hover:bg-[#e0342a] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                        disabled={isCancelled}
+                        onClick={() => {
+                          if (!isCancelled) setShowCancelModal(true);
+                        }}
+                        className={`w-full py-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all ${
+                          isCancelled
+                            ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                            : "bg-[#FF3B30] hover:bg-[#e0342a] text-white shadow-xs cursor-pointer"
+                        }`}
                       >
                         <X className="w-4 h-4" />
-                        <span>Cancel Booking</span>
+                        <span>{isCancelled ? "Booking Cancelled" : "Cancel Booking"}</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => setShowRescheduleModal(true)}
-                        className="w-full py-3 rounded-xl border border-[#FF3B30] text-[#FF3B30] hover:bg-red-50/50 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs"
+                        disabled={isCancelled}
+                        onClick={() => {
+                          if (!isCancelled) setShowRescheduleModal(true);
+                        }}
+                        className={`w-full py-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all ${
+                          isCancelled
+                            ? "border border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+                            : "border border-[#FF3B30] text-[#FF3B30] hover:bg-red-50/50 cursor-pointer shadow-2xs"
+                        }`}
                       >
                         <CalendarClock className="w-4 h-4" />
                         <span>Reschedule Booking</span>
@@ -2865,7 +3167,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
           <div className="space-y-5 sm:space-y-6 w-full max-w-full">
             {/* Page Header */}
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight">
                 My Bookings
               </h1>
               <p className="text-xs sm:text-sm text-gray-500 font-medium mt-1">

@@ -185,7 +185,7 @@ export default function ServiceReviewsModal({
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-800 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md sticky top-0 z-10">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
+              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
                 Customer Reviews &amp; Ratings
               </h2>
               <span className="bg-orange-100 dark:bg-orange-950/50 text-[#ff5500] text-xs font-bold px-2 py-0.5 rounded-full">

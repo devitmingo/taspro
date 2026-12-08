@@ -354,7 +354,7 @@ export default function ServicesSection({ data, dashboardData, categories = [], 
             <div className="space-y-6">
               {/* On-demand Services */}
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-3">
+                <h2 className="text-base sm:text-2xl font-bold text-gray-900 mb-3">
                   On-demand Services we offer in {cityName} {stateName}
                 </h2>
 

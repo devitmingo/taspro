@@ -603,7 +603,7 @@ function OrderConfirmationContent() {
                 </div>
 
                 <div className="flex-1">
-                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0f172a] tracking-tight">
+                  <h1 className="text-lg sm:text-2xl font-bold text-[#0f172a] tracking-tight">
                     Thank you for your order!
                   </h1>
                   <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">
@@ -653,7 +653,7 @@ function OrderConfirmationContent() {
 
               <div className="flex-1 space-y-2.5 w-full">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                  <h2 className="text-base sm:text-lg font-bold text-gray-900">
                     {bookingData?.serviceName || "AC Repair"}
                   </h2>
                 </div>

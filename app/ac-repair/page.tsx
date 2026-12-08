@@ -138,7 +138,7 @@ export default function ACRepairPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Services Section */}
           <div className="lg:col-span-2 space-y-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+            <h2 className="text-base sm:text-2xl font-bold text-gray-900 mb-6">
               Available Services for{" "}
               {selectedACType === "split"
                 ? "Split"

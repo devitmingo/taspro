@@ -83,7 +83,7 @@ export default function HomeStartupModal({ canShow = true }: { canShow?: boolean
               ✕
             </button>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-center text-orange-600 mb-1">
+            <h2 className="text-lg sm:text-xl font-bold text-center text-orange-600 mb-1">
               Appliance Repair & Service
             </h2>
 

@@ -44,7 +44,7 @@ const PremiumAddressListModal = ({
 
         {/* Header */}
         <div className="text-center mb-8">
-          <h2 className="text-[28px] font-semibold text-[#222] mb-3">Saved Addresses</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-[#222] mb-3">Saved Addresses</h2>
           <p className="text-sm text-[#777]">Select an address or add a new one</p>
         </div>
 

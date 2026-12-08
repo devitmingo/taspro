@@ -58,7 +58,7 @@ export const AMCDurationModal: React.FC<AMCDurationModalProps> = ({
         </button>
 
         {/* Title */}
-        <h2 className="text-lg font-semibold text-gray-900 mb-5">
+        <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-5">
           Select AMC Duration
         </h2>
 

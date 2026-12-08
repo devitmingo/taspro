@@ -199,7 +199,7 @@ const AMCServicePlan = ({ data }: { data?: any[] }) => {
   return (
     <section className="w-full bg-white dark:bg-gray-900 py-5">
       <LayoutContainer className="relative">
-        <h2 className="text-lg sm:text-2xl font-semibold text-gray-900 dark:text-gray-200 mb-2">
+        <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-gray-200 mb-2">
           AMC Service Plan
         </h2>
 
@@ -263,7 +263,7 @@ const AMCServicePlan = ({ data }: { data?: any[] }) => {
                       e.stopPropagation();
                       handleBookNow(plan);
                     }}
-                    className="mt-0.5 px-3 py-1.5 border border-orange-500 text-orange-500 rounded-[6px] text-[11px] sm:text-xs font-medium bg-transparent hover:bg-orange-500 hover:text-white transition-all duration-300 flex items-center gap-1"
+                    className="mt-0.5 px-3 py-1.5 border border-orange-500 text-orange-500 rounded-[6px] text-xs font-medium bg-transparent hover:bg-orange-500 hover:text-white transition-all duration-300 flex items-center gap-1"
                   >
                     Book Now <ArrowRight className="w-3 h-3" />
                   </button>

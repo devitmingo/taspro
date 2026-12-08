@@ -119,9 +119,9 @@ export default function ServiceSection({
         <div className="flex flex-col lg:flex-row justify-between items-start gap-5 lg:gap-8">
           {/* Service Cards (Categories) - order-2 on mobile (below slider), order-1 on desktop (left side) */}
           <div className="w-full lg:w-[40%] xl:w-[35%] flex flex-col order-2 lg:order-1 mt-0">
-            <h1 className="text-sm sm:text-base lg:text-2xl font-black text-gray-900 dark:text-gray-100 mb-3 sm:mb-5 leading-tight text-left">
+            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-3 sm:mb-5 leading-tight text-left">
               <span className="hidden sm:inline">How can we serve you<br />today?</span>
-              <span className="sm:hidden font-extrabold text-base text-gray-900">How can we serve you today?</span>
+              <span className="sm:hidden">How can we serve you today?</span>
             </h1>
 
             {/* Grid of Categories (max 6 items including >> button if hasMore) */}
@@ -214,7 +214,7 @@ export default function ServiceSection({
                     <div className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded bg-orange-500/90 text-white font-extrabold text-[8px] sm:text-[10px] uppercase tracking-wider mb-1 shadow-2xs">
                       <span>★ TASPRO VERIFIED</span>
                     </div>
-                    <h2 className="text-sm xs:text-base sm:text-2xl font-black text-white leading-tight drop-shadow-md">
+                    <h2 className="text-base sm:text-2xl font-bold text-white leading-tight drop-shadow-md">
                       {slide.title}
                     </h2>
                     {slide.description && (
@@ -302,7 +302,7 @@ export default function ServiceSection({
               {/* Header */}
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
                     All Categories
                   </h2>
                   <p className="text-xs text-gray-500 mt-0.5">

@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import axios from "axios";
 import { API_BASE_URL } from "@/config/api";
 import Swal from "sweetalert2";
+import OtpVerificationModal from "@/components/OTPVerificationModal";
 
 const EditProfilePage = () => {
   const router = useRouter();
@@ -36,6 +37,17 @@ const EditProfilePage = () => {
   );
   const [gender, setGender] = useState(user?.gender || "Male");
   const [loading, setLoading] = useState(false);
+  const [otpModal, setOtpModal] = useState<{
+    isOpen: boolean;
+    type: "phone" | "email";
+    target: string;
+    pendingSave: boolean;
+  }>({
+    isOpen: false,
+    type: "phone",
+    target: "",
+    pendingSave: false,
+  });
 
   useEffect(() => {
     if (user && !initializedRef.current) {
@@ -63,7 +75,38 @@ const EditProfilePage = () => {
     }
   }, [user]);
 
-  const handleVerifyEmail = async () => {
+  const dispatchOtp = async (
+    type: "phone" | "email",
+    target: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      if (type === "phone") {
+        const res = await axios.post(`${API_BASE_URL}/customers/send-otp`, {
+          mobile: target,
+          country_id: 1,
+          purpose: "contact_update",
+        });
+        return {
+          ok: Boolean(res.data?.status ?? true),
+          error: res.data?.message,
+        };
+      }
+      const res = await axios.post(`${API_BASE_URL}/customers/send-email-otp`, {
+        email: target,
+      });
+      return {
+        ok: Boolean(res.data?.status ?? true),
+        error: res.data?.message,
+      };
+    } catch (err: any) {
+      return {
+        ok: false,
+        error: err?.response?.data?.message || "Unable to send OTP. Please try again.",
+      };
+    }
+  };
+
+  const handleVerifyEmail = async (pendingSave = false) => {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       Swal.fire({
@@ -75,92 +118,17 @@ const EditProfilePage = () => {
       return false;
     }
 
-    try {
-      await axios.post(`${API_BASE_URL}/customers/send-email-otp`, {
-        email: trimmedEmail,
-      });
-    } catch (e) {
-      console.log("Send email OTP error:", e);
-    }
-
-    const { value: code } = await Swal.fire({
-      title: "Verify Email",
-      html: `
-        <div style="text-align: left; font-size: 14px; color: #4B5563;">
-          <p>We've sent a 4-digit verification code to:</p>
-          <p style="font-weight: 700; color: #111827; margin: 4px 0 16px 0;">${trimmedEmail}</p>
-          <label style="font-size: 12px; font-weight: 600; color: #374151;">Enter Verification Code</label>
-        </div>
-      `,
-      input: "text",
-      inputPlaceholder: "••••",
-      inputAttributes: {
-        maxlength: "4",
-        style: "text-align: center; letter-spacing: 4px; font-size: 18px; font-weight: bold;",
-      },
-      showCancelButton: true,
-      confirmButtonText: "Verify Email",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#ff6a00",
-      cancelButtonColor: "#9CA3AF",
-      preConfirm: (val) => {
-        if (!val || val.trim().length !== 4) {
-          Swal.showValidationMessage("Please enter the 4-digit code");
-          return false;
-        }
-        return val.trim();
-      },
+    await dispatchOtp("email", trimmedEmail);
+    setOtpModal({
+      isOpen: true,
+      type: "email",
+      target: trimmedEmail,
+      pendingSave,
     });
-
-    if (code) {
-      try {
-        const token = localStorage.getItem("token");
-        const headers = token
-          ? { Authorization: `Bearer ${token}`, Accept: "application/json" }
-          : { Accept: "application/json" };
-
-        const res = await axios.post(
-          `${API_BASE_URL}/customers/verify-email-otp`,
-          {
-            email: trimmedEmail,
-            otp: code,
-          },
-          { headers }
-        );
-
-        if (res.data?.status) {
-          setIsEmailVerified(true);
-          await Swal.fire({
-            icon: "success",
-            title: "Email Verified!",
-            text: "Your email address has been successfully verified.",
-            timer: 1800,
-            showConfirmButton: false,
-          });
-          return true;
-        } else {
-          Swal.fire({
-            icon: "error",
-            title: "Verification Failed",
-            text: res.data?.message || "Invalid verification code.",
-            confirmButtonColor: "#ff6a00",
-          });
-          return false;
-        }
-      } catch (err: any) {
-        Swal.fire({
-          icon: "error",
-          title: "Verification Failed",
-          text: err.response?.data?.message || "Invalid OTP entered.",
-          confirmButtonColor: "#ff6a00",
-        });
-        return false;
-      }
-    }
     return false;
   };
 
-  const handleVerifyPhone = async () => {
+  const handleVerifyPhone = async (pendingSave = false) => {
     const trimmedPhone = phone.trim();
     if (!trimmedPhone) {
       Swal.fire({
@@ -172,115 +140,17 @@ const EditProfilePage = () => {
       return false;
     }
 
-    try {
-      await axios.post(`${API_BASE_URL}/customers/send-otp`, {
-        mobile: trimmedPhone,
-        country_id: 1,
-      });
-    } catch (e) {
-      console.log("Send OTP error:", e);
-    }
-
-    const { value: otp } = await Swal.fire({
-      title: "Verify Mobile Number",
-      html: `
-        <div style="text-align: left; font-size: 14px; color: #4B5563;">
-          <p>We've sent an OTP to:</p>
-          <p style="font-weight: 700; color: #111827; margin: 4px 0 16px 0;">+91 ${trimmedPhone}</p>
-          <label style="font-size: 12px; font-weight: 600; color: #374151;">Enter 4-Digit OTP</label>
-        </div>
-      `,
-      input: "text",
-      inputPlaceholder: "••••",
-      inputAttributes: {
-        maxlength: "4",
-        style: "text-align: center; letter-spacing: 4px; font-size: 18px; font-weight: bold;",
-      },
-      showCancelButton: true,
-      confirmButtonText: "Verify OTP",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#ff6a00",
-      cancelButtonColor: "#9CA3AF",
-      preConfirm: (val) => {
-        if (!val || val.trim().length !== 4) {
-          Swal.showValidationMessage("Please enter the 4-digit OTP");
-          return false;
-        }
-        return val.trim();
-      },
+    await dispatchOtp("phone", trimmedPhone);
+    setOtpModal({
+      isOpen: true,
+      type: "phone",
+      target: trimmedPhone,
+      pendingSave,
     });
-
-    if (otp) {
-      setIsPhoneVerified(true);
-      await Swal.fire({
-        icon: "success",
-        title: "Mobile Verified!",
-        text: "Your mobile number has been successfully verified.",
-        timer: 1800,
-        showConfirmButton: false,
-      });
-      return true;
-    }
     return false;
   };
 
-  const handleSave = async () => {
-    if (!fullName.trim()) {
-      Swal.fire({
-        icon: "warning",
-        title: "Full Name Required",
-        text: "Please enter your full name.",
-        confirmButtonColor: "#ff6a00",
-      });
-      return;
-    }
-
-    if (!phone.trim()) {
-      Swal.fire({
-        icon: "warning",
-        title: "Phone Required",
-        text: "Please enter your mobile number.",
-        confirmButtonColor: "#ff6a00",
-      });
-      return;
-    }
-
-    if (phone.trim() !== initialPhone && !isPhoneVerified) {
-      const result = await Swal.fire({
-        icon: "info",
-        title: "OTP Verification Required",
-        text: `You have changed your phone number to +91 ${phone.trim()}. Please verify with OTP before saving.`,
-        showCancelButton: true,
-        confirmButtonText: "Send & Verify OTP",
-        cancelButtonText: "Cancel",
-        confirmButtonColor: "#ff6a00",
-      });
-      if (result.isConfirmed) {
-        const verified = await handleVerifyPhone();
-        if (!verified) return;
-      } else {
-        return;
-      }
-    }
-
-    if (email.trim() && !isEmailVerified) {
-      const result = await Swal.fire({
-        icon: "info",
-        title: "Email Verification Required",
-        text: `Your email (${email.trim()}) is not yet verified. Please verify it with OTP before saving.`,
-        showCancelButton: true,
-        confirmButtonText: "Verify via OTP",
-        cancelButtonText: "Cancel",
-        confirmButtonColor: "#ff6a00",
-      });
-      if (result.isConfirmed) {
-        const verified = await handleVerifyEmail();
-        if (!verified) return;
-      } else {
-        return;
-      }
-    }
-
+  const saveProfileChanges = async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
@@ -357,6 +227,144 @@ const EditProfilePage = () => {
     }
   };
 
+  const handleOtpModalVerify = async (
+    otp: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const { type, target, pendingSave } = otpModal;
+
+    try {
+      if (type === "email") {
+        const token = localStorage.getItem("token");
+        const headers = token
+          ? { Authorization: `Bearer ${token}`, Accept: "application/json" }
+          : { Accept: "application/json" };
+
+        const res = await axios.post(
+          `${API_BASE_URL}/customers/verify-email-otp`,
+          { email: target, otp },
+          { headers }
+        );
+
+        if (!res.data?.status) {
+          return {
+            ok: false,
+            error: res.data?.message || "Invalid verification code.",
+          };
+        }
+
+        setIsEmailVerified(true);
+        setOtpModal((prev) => ({ ...prev, isOpen: false }));
+
+        await Swal.fire({
+          icon: "success",
+          title: "Email Verified!",
+          text: "Your email address has been successfully verified.",
+          timer: 1500,
+          showConfirmButton: false,
+        });
+
+        if (pendingSave) {
+          await saveProfileChanges();
+        }
+        return { ok: true };
+      } else {
+        const res = await axios.post(`${API_BASE_URL}/customers/verify-otp`, {
+          country_id: 1,
+          mobile: target,
+          otp: Number(otp),
+        });
+
+        if (!res.data?.status) {
+          return {
+            ok: false,
+            error: res.data?.message || "Invalid OTP code. Please try again.",
+          };
+        }
+
+        setIsPhoneVerified(true);
+        setOtpModal((prev) => ({ ...prev, isOpen: false }));
+
+        await Swal.fire({
+          icon: "success",
+          title: "Mobile Verified!",
+          text: "Your mobile number has been successfully verified.",
+          timer: 1500,
+          showConfirmButton: false,
+        });
+
+        if (pendingSave) {
+          if (email.trim() && !isEmailVerified) {
+            await handleVerifyEmail(true);
+          } else {
+            await saveProfileChanges();
+          }
+        }
+        return { ok: true };
+      }
+    } catch (err: any) {
+      return {
+        ok: false,
+        error: err?.response?.data?.message || "Invalid OTP code. Please try again.",
+      };
+    }
+  };
+
+  const handleSave = async () => {
+    if (!fullName.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Full Name Required",
+        text: "Please enter your full name.",
+        confirmButtonColor: "#ff6a00",
+      });
+      return;
+    }
+
+    if (!phone.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Phone Required",
+        text: "Please enter your mobile number.",
+        confirmButtonColor: "#ff6a00",
+      });
+      return;
+    }
+
+    if (phone.trim() !== initialPhone && !isPhoneVerified) {
+      const result = await Swal.fire({
+        icon: "info",
+        title: "OTP Verification Required",
+        text: `You have changed your phone number to +91 ${phone.trim()}. Please verify with OTP before saving.`,
+        showCancelButton: true,
+        confirmButtonText: "Send & Verify OTP",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#ff6a00",
+      });
+      if (result.isConfirmed) {
+        await handleVerifyPhone(true);
+      }
+      return;
+    }
+
+    if (email.trim() && !isEmailVerified) {
+      const result = await Swal.fire({
+        icon: "info",
+        title: "Email Verification Required",
+        text: `Your email (${email.trim()}) is not yet verified. Please verify it with OTP before saving.`,
+        showCancelButton: true,
+        confirmButtonText: "Verify via OTP",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#ff6a00",
+      });
+      if (result.isConfirmed) {
+        await handleVerifyEmail(true);
+      }
+      return;
+    }
+
+    await saveProfileChanges();
+  };
+
   return (
     <div className="min-h-screen bg-gray-50/50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -373,7 +381,7 @@ const EditProfilePage = () => {
                   <ArrowLeft className="w-5 h-5 text-gray-600" />
                 </button>
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                  <h1 className="text-lg sm:text-2xl font-bold text-gray-900">
                     Edit Profile
                   </h1>
                   <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -428,7 +436,7 @@ const EditProfilePage = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={handleVerifyEmail}
+                          onClick={() => handleVerifyEmail(false)}
                           className="text-xs font-bold text-white bg-[#FF6A00] hover:bg-[#F05A00] px-3 py-1.5 rounded-lg shadow-xs transition-all cursor-pointer"
                         >
                           Verify
@@ -504,7 +512,7 @@ const EditProfilePage = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={handleVerifyPhone}
+                          onClick={() => handleVerifyPhone(false)}
                           className="text-xs font-bold text-white bg-[#FF6A00] hover:bg-[#F05A00] px-3 py-1.5 rounded-lg shadow-xs transition-all cursor-pointer"
                         >
                           Verify via OTP
@@ -566,6 +574,17 @@ const EditProfilePage = () => {
           </div>
         </div>
       </div>
+
+      <OtpVerificationModal
+        isOpen={otpModal.isOpen}
+        onClose={() => setOtpModal((prev) => ({ ...prev, isOpen: false }))}
+        targetDisplay={
+          otpModal.type === "phone" ? `+91 ${otpModal.target}` : otpModal.target
+        }
+        backLabel={otpModal.type === "phone" ? "Change Number" : "Change Email"}
+        onVerify={handleOtpModalVerify}
+        onResend={() => dispatchOtp(otpModal.type, otpModal.target)}
+      />
     </div>
   );
 };

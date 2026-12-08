@@ -92,11 +92,11 @@ export default function ContactPage() {
         <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/80 shadow-xs sm:shadow-sm p-6 sm:p-10 lg:p-12">
           {/* HEADER */}
           <div className="mb-8 pb-6 border-b border-gray-100">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white leading-tight">
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-white leading-tight">
               {contact.heading || "Contact Us"}
             </h1>
 
-            <p className="text-sm sm:text-base md:text-lg text-gray-600 dark:text-gray-400 mt-2 leading-relaxed whitespace-pre-line">
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-2 leading-relaxed whitespace-pre-line">
               {contact.description}
             </p>
           </div>
@@ -174,7 +174,7 @@ export default function ContactPage() {
 
           {/* SOCIAL SECTION */}
           <div className="p-5 sm:p-6 bg-gray-50 dark:bg-gray-800/60 rounded-2xl border border-gray-100 dark:border-gray-700/60 mb-6">
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white mb-1">
+            <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-1">
               Social Links
             </h2>
 

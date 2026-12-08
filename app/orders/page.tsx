@@ -51,7 +51,7 @@ const OrdersPage = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Please Login to View Orders</h2>
+          <h2 className="text-lg sm:text-2xl font-bold text-gray-900 mb-4">Please Login to View Orders</h2>
           <a href="/login" className="text-orange-600 font-medium hover:underline">
             Go to Login
           </a>
@@ -64,7 +64,7 @@ const OrdersPage = () => {
     <div className="min-h-screen bg-background py-8">
       <div className="max-w-6xl mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">My Orders</h1>
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900">My Orders</h1>
           <p className="text-gray-600">Track and manage your service orders</p>
         </div>
 
@@ -74,7 +74,7 @@ const OrdersPage = () => {
               <div className="p-6">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="font-bold text-lg text-gray-900">{order.service}</h3>
+                    <h3 className="font-bold text-sm sm:text-base text-gray-900">{order.service}</h3>
                     <p className="text-gray-500 text-sm">Order ID: {order.id}</p>
                   </div>
                   <span className={`px-3 py-1 rounded-full text-xs font-medium ${
