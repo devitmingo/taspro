@@ -194,13 +194,28 @@ export default function CartPage() {
           const parsed = JSON.parse(savedLoc);
           return {
             state: parsed.state || "Chhattisgarh",
-            city: parsed.city || "Durg",
+            city: parsed.city || "Raipur",
           };
         }
       } catch (e) { }
     }
-    return { state: "Chhattisgarh", city: "Durg" };
+    return { state: "Chhattisgarh", city: "Raipur" };
   });
+
+  useEffect(() => {
+    try {
+      const savedLoc = localStorage.getItem("selected_location");
+      if (savedLoc) {
+        const parsed = JSON.parse(savedLoc);
+        setSelectedLoc((prev) => {
+          const nextState = parsed.state || "Chhattisgarh";
+          const nextCity = parsed.city || "Raipur";
+          if (prev.state === nextState && prev.city === nextCity) return prev;
+          return { state: nextState, city: nextCity };
+        });
+      }
+    } catch (e) { }
+  }, []);
 
   const [locationPrices, setLocationPrices] = useState<Record<string, { price: number; originalPrice: number }>>({});
   const [serviceDetailsMap, setServiceDetailsMap] = useState<Record<string, any>>({});
@@ -210,7 +225,7 @@ export default function CartPage() {
       if (e.detail) {
         setSelectedLoc({
           state: e.detail.state || "Chhattisgarh",
-          city: e.detail.city || "Durg",
+          city: e.detail.city || "Raipur",
         });
         router.push("/");
       }
@@ -822,7 +837,7 @@ export default function CartPage() {
       };
 
       await axios.post(
-        `${API_BASE_URL}/customers/customer-carts?state_id=1&city_id=1&state_name=Chhattisgarh&city_name=Raipur`,
+        `${API_BASE_URL}/customers/customer-carts?state_name=${encodeURIComponent(selectedLoc.state || "Chhattisgarh")}&city_name=${encodeURIComponent(selectedLoc.city || "Raipur")}`,
         payload,
         {
           headers: {
