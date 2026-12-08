@@ -20,6 +20,8 @@ const nextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
+    deviceSizes: [480, 640, 750, 1080, 1440],
+    imageSizes: [32, 48, 64, 96, 128, 180, 240, 384],
     minimumCacheTTL: 2592000,
     remotePatterns: [
       {

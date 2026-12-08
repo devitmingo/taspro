@@ -939,7 +939,7 @@ const Header = () => {
           {/* Logo */}
           <div className="flex items-center gap-2 w-40 sm:w-44 relative shrink-0">
             <Link href="/" className="block">
-              <Image src="/tas.logo.png" alt="TASpro Company" width={176} height={52} sizes="176px" className="w-full h-auto object-contain" />
+              <Image src="/tas.logo.png" alt="TASpro Company" width={176} height={52} sizes="180px" loading="eager" className="w-full h-auto object-contain" />
             </Link>
           </div>
 

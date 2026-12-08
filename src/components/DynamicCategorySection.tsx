@@ -155,9 +155,9 @@ export default function DynamicCategorySection({
                     <SafeImage
                       src={getItemImage(item)}
                       alt={item.name || item.title}
-                      width={160}
-                      height={160}
-                      sizes="(max-width: 640px) 45vw, 180px"
+                      width={120}
+                      height={120}
+                      sizes="128px"
                       className="w-auto h-auto max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
@@ -201,6 +201,7 @@ export default function DynamicCategorySection({
                       alt={item.name || item.title}
                       width={100}
                       height={100}
+                      sizes="112px"
                       className="w-full h-full rounded-full object-cover"
                     />
                   </div>

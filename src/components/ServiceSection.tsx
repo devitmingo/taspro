@@ -90,11 +90,11 @@ export default function ServiceSection({
 
   useEffect(() => {
     if (sliderList.length <= 1) return;
-    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 4500);
+    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 8500);
     const interval = setInterval(() => {
       setMountSecondarySlides(true);
       setActiveSlide((prev) => (prev + 1) % sliderList.length);
-    }, 4500);
+    }, 9000);
     return () => {
       clearTimeout(mountTimer);
       clearInterval(interval);
@@ -194,7 +194,7 @@ export default function ServiceSection({
                   src={slide.image || slide.image_url || "/heroimage.jpg"}
                   alt={slide.title || "Home Services"}
                   fill
-                  sizes="(max-width: 640px) 94vw, (max-width: 1024px) 96vw, 760px"
+                  sizes="(max-width: 640px) 94vw, (max-width: 1024px) 96vw, 750px"
                   quality={index === 0 ? 70 : 75}
                   fallbackSrc="/heroimage.jpg"
                   className="object-cover w-full h-full rounded-2xl sm:rounded-3xl"
