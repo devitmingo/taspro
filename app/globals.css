@@ -366,3 +366,8 @@
     background: #e64d00;
   }
 }
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}

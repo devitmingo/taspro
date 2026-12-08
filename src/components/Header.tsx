@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   MapPin,
@@ -72,7 +72,6 @@ const Header = () => {
   const [currentState, setCurrentState] = useState("Chhattisgarh");
   const [currentCity, setCurrentCity] = useState("Raipur");
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<string | null>(null);
 
   // Location Dropdown States (Strictly Master Cities Only)

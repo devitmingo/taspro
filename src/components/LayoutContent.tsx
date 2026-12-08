@@ -1,7 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingContactButton from "@/components/FloatingContactButton";
-import { Suspense } from "react";
 
 export default function LayoutContent({
   children,
@@ -11,9 +10,7 @@ export default function LayoutContent({
   return (
     <>
       {/* HEADER */}
-      <Suspense fallback={null}>
-        <Header />
-      </Suspense>
+      <Header />
 
       <div className="w-full max-w-full overflow-x-clip mx-auto px-0 pt-0 pb-0">{children}</div>
 

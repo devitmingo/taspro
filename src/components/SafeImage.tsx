@@ -13,6 +13,7 @@ type SafeImageProps = {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  quality?: number;
   style?: React.CSSProperties;
   fallbackSrc?: string;
 };
@@ -46,6 +47,7 @@ export default function SafeImage({
   className,
   sizes,
   priority = false,
+  quality,
   style,
   fallbackSrc = DEFAULT_LOGO,
 }: SafeImageProps) {
@@ -95,6 +97,9 @@ export default function SafeImage({
           fill
           sizes={sizes || "(max-width: 768px) 100vw, 60vw"}
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
+          loading={priority ? "eager" : undefined}
+          quality={quality}
           onError={handleError}
           className={className}
           style={{
@@ -137,6 +142,9 @@ export default function SafeImage({
         height={height || 160}
         sizes={sizes || "(max-width: 640px) 45vw, 240px"}
         priority={priority}
+        fetchPriority={priority ? "high" : undefined}
+        loading={priority ? "eager" : undefined}
+        quality={quality}
         onError={handleError}
         className={className}
         style={{

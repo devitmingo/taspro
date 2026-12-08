@@ -96,16 +96,6 @@ export default function ServiceReels({ data }: { data?: any[] }) {
             <ReelCard key={reel.id || index} reel={reel} />
           ))}
         </div>
-
-        <style jsx>{`
-          .hide-scrollbar::-webkit-scrollbar {
-            display: none;
-          }
-          .hide-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-          }
-        `}</style>
       </LayoutContainer>
     </section>
   );

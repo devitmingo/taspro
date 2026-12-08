@@ -15,7 +15,7 @@ const handymanServices = [
   },
   {
     label: "Carpenter",
-    image: "/Carpenter.png",
+    image: "/carpenter.png",
   },
   {
     label: "Plumber",

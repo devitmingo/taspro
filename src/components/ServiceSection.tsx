@@ -20,19 +20,19 @@ const fallbackSliders = [
     id: 1,
     title: "Home Cleaning Offer",
     description: "Get up to 30% discount on premium home cleaning services.",
-    image: "/storage/sliders/user-slider-1.jpg",
+    image: "/sliders/user-slider-1.webp",
   },
   {
     id: 2,
     title: "Appliance Repair Services",
     description: "Professional repair services for all home appliances at your doorstep.",
-    image: "/storage/sliders/user-slider-2.jpg",
+    image: "/sliders/user-slider-2.webp",
   },
   {
     id: 3,
     title: "Expert Handyman Services",
     description: "Trusted electricians, plumbers, and carpenters available 24/7.",
-    image: "/storage/sliders/user-slider-3.jpg",
+    image: "/sliders/user-slider-3.webp",
   },
 ];
 
@@ -91,7 +91,7 @@ export default function ServiceSection({
 
   useEffect(() => {
     if (sliderList.length <= 1) return;
-    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 1200);
+    const mountTimer = setTimeout(() => setMountSecondarySlides(true), 2500);
     const interval = setInterval(() => {
       setMountSecondarySlides(true);
       setActiveSlide((prev) => (prev + 1) % sliderList.length);
@@ -195,7 +195,8 @@ export default function ServiceSection({
                   src={slide.image || slide.image_url || "/heroimage.jpg"}
                   alt={slide.title || "Home Services"}
                   fill
-                  sizes="(max-width: 1024px) 100vw, 60vw"
+                  sizes="(max-width: 640px) 94vw, (max-width: 1024px) 96vw, 760px"
+                  quality={index === 0 ? 70 : 75}
                   fallbackSrc="/heroimage.jpg"
                   className="object-cover w-full h-full rounded-2xl sm:rounded-3xl"
                   style={{

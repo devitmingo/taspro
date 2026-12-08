@@ -46,7 +46,13 @@ export default function HomeClient({
   const [isMounted, setIsMounted] = useState(false);
   const [dashboardData, setDashboardData] = useState<any>(initialDashboardData);
   const [servicesApiData, setServicesApiData] = useState<any[]>(initialServicesData);
-  const [categoriesData, setCategoriesData] = useState<any[]>(initialCategoriesData);
+  const [categoriesData, setCategoriesData] = useState<any[]>(
+    initialCategoriesData.length > 0
+      ? initialCategoriesData
+      : Array.isArray(initialDashboardData?.categories)
+        ? initialDashboardData.categories
+        : []
+  );
   const [showNoServiceModal, setShowNoServiceModal] = useState(false);
   const [unservedCity, setUnservedCity] = useState("Raipur");
   const [availableCitiesList, setAvailableCitiesList] = useState<any[]>(
@@ -348,12 +354,18 @@ export default function HomeClient({
           </>
         )}
 
-        <MajorServices data={dashboardData?.major_services || []} />
+        <div className="cv-auto">
+          <MajorServices data={dashboardData?.major_services || []} />
+        </div>
 
-        <WhyChooseUs data={dashboardData?.why_choose_us || []} />
-        {downloadApp}
-        <ServiceReels data={dashboardData?.reels || []} />
-        <div className="sm:block hidden">
+        <div className="cv-auto">
+          <WhyChooseUs data={dashboardData?.why_choose_us || []} />
+        </div>
+        <div className="cv-auto">{downloadApp}</div>
+        <div className="cv-auto">
+          <ServiceReels data={dashboardData?.reels || []} />
+        </div>
+        <div className="sm:block hidden cv-auto">
           <ServicesSection
             data={servicesApiData}
             dashboardData={dashboardData}

@@ -5,7 +5,7 @@ import { API_BASE_URL } from "@/config/api";
 
 export const revalidate = 300;
 
-async function fetchJsonWithTimeout(url: string, timeoutMs = 2000) {
+async function fetchJsonWithTimeout(url: string, timeoutMs = 4000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -34,23 +34,36 @@ export default async function Home() {
     fetchJsonWithTimeout(`${API_BASE_URL}/cities`),
   ]);
 
-  const initialDashboardData = dashJson?.data || null;
-
-  const initialCategoriesData =
-    Array.isArray(initialDashboardData?.categories) && initialDashboardData.categories.length > 0
-      ? initialDashboardData.categories
-      : [];
+  const rawDashboardData = dashJson?.data || null;
 
   let initialServicesData: any[] = [];
   if (Array.isArray(servicesJson?.data) && servicesJson.data.length > 0) {
     initialServicesData = servicesJson.data;
   } else if (
-    Array.isArray(initialDashboardData?.appliance_repair_services?.data) &&
-    initialDashboardData.appliance_repair_services.data.length > 0
+    Array.isArray(rawDashboardData?.appliance_repair_services?.data) &&
+    rawDashboardData.appliance_repair_services.data.length > 0
   ) {
-    initialServicesData = initialDashboardData.appliance_repair_services.data;
-  } else if (Array.isArray(initialDashboardData?.appliance_repair_services)) {
-    initialServicesData = initialDashboardData.appliance_repair_services;
+    initialServicesData = rawDashboardData.appliance_repair_services.data;
+  } else if (Array.isArray(rawDashboardData?.appliance_repair_services)) {
+    initialServicesData = rawDashboardData.appliance_repair_services;
+  }
+
+  // Strip legacy duplicated service blocks from the RSC flight payload when categories already embed services
+  let initialDashboardData = rawDashboardData;
+  if (
+    rawDashboardData &&
+    Array.isArray(rawDashboardData.categories) &&
+    rawDashboardData.categories.some((c: any) => Array.isArray(c?.services) && c.services.length > 0)
+  ) {
+    const {
+      appliance_repair_services: _a,
+      deep_cleaning_services: _d,
+      cleaning_packages: _p,
+      handyman_services: _h,
+      support_data: _s,
+      ...rest
+    } = rawDashboardData;
+    initialDashboardData = rest;
   }
 
   const initialCities =
@@ -67,7 +80,6 @@ export default async function Home() {
     <HomeClient
       initialDashboardData={initialDashboardData}
       initialServicesData={initialServicesData}
-      initialCategoriesData={initialCategoriesData}
       initialCities={initialCities}
       featureSection={<FeatureSection />}
       downloadApp={<DownloadApp />}
