@@ -623,16 +623,16 @@ const handleReschedule = async (data: {
   customer_notes: string;
 }) => {
   const targetBookingId =
-    selectedBooking?.booking_id ||
-    selectedBooking?.id ||
-    bookingDetails?.booking?.booking_id ||
-    bookingDetails?.id;
+    Number(bookingDetails?.booking?.booking_id) ||
+    Number(selectedBooking?.id) ||
+    Number(bookingDetails?.id) ||
+    numericBookingId;
 
   if (!targetBookingId) return;
 
   try {
     const result = await rescheduleBooking({
-      booking_id: Number(targetBookingId),
+      booking_id: targetBookingId,
       slot_id: data.slot_id,
       date: data.date,
       customer_notes: data.customer_notes,
@@ -831,7 +831,7 @@ const timeline = trackingSteps.map((step: any, index: number) => ({
       };
 
       const payload = {
-        booking_id: selectedBooking.booking_id || selectedBooking.id,
+        booking_id: Number(selectedBooking.id) || numericBookingId,
         booking_detail_id:
           selectedBooking.booking_detail_id || selectedBooking.bookingDetailId,
         slot_id: slotMap[time] || 5,
