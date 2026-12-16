@@ -1,5 +1,6 @@
 import Image from "next/image";
 import LayoutContainer from "./LayoutContainer";
+import DownloadLinkForm from "./DownloadLinkForm";
 import { Calendar, MapPin, Percent, Headphones } from "lucide-react";
 
 const APP_FEATURES = [
@@ -33,7 +34,7 @@ const DownloadApp = () => {
           {/* Subtle ambient orange glow in the right background */}
           <div className="absolute right-0 top-0 bottom-0 w-full sm:w-[45%] bg-gradient-to-t sm:bg-gradient-to-l from-orange-600/15 via-orange-900/5 to-transparent pointer-events-none" />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center sm:min-h-[340px] relative">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center sm:min-h-[390px] lg:min-h-[420px] relative">
             {/* Left Content */}
             <div className="p-5 sm:p-8 lg:p-10 lg:col-span-5 z-10 flex flex-col justify-center">
               {/* Orange Accent Bar */}
@@ -106,6 +107,8 @@ const DownloadApp = () => {
                   </span>
                 </div>
               </div>
+
+              <DownloadLinkForm />
             </div>
 
             {/* Middle Content - 2x2 Feature Grid */}
@@ -129,7 +132,7 @@ const DownloadApp = () => {
             </div>
 
             {/* Right Graphic - Phone & Waves */}
-            <div className="lg:col-span-4 relative flex items-center justify-center lg:justify-end h-full min-h-[200px] sm:min-h-[320px] lg:min-h-[360px] overflow-hidden self-stretch pb-3 sm:pb-0 sm:pr-4 lg:pr-8">
+            <div className="lg:col-span-4 relative flex items-center justify-center lg:justify-end h-full min-h-[220px] sm:min-h-[380px] lg:min-h-[420px] overflow-hidden self-stretch pb-3 sm:pb-0 sm:pr-4 lg:pr-8">
               {/* Vibrant orange circular backdrop */}
               <div className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-20 lg:right-20 top-1/2 -translate-y-1/2 w-44 h-44 sm:w-72 sm:h-72 lg:w-80 lg:h-80 rounded-full bg-gradient-to-tr from-[#EA580C] via-[#F97316] to-[#FB923C] opacity-95 shadow-[0_0_80px_rgba(249,115,22,0.4)] pointer-events-none" />
 
