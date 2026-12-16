@@ -372,11 +372,9 @@ export default function HomeClient({
           whyChooseUs && <div className="cv-auto">{whyChooseUs}</div>
         )}
         <div className="cv-auto">{downloadApp}</div>
-        {Array.isArray(dashboardData?.reels) && dashboardData.reels.length > 0 && (
-          <div className="cv-auto">
-            <ServiceReels data={dashboardData.reels} />
-          </div>
-        )}
+        <div className="cv-auto">
+          <ServiceReels data={dashboardData?.reels} />
+        </div>
         <div className="sm:block hidden cv-auto">
           <ServicesSection
             data={servicesApiData}

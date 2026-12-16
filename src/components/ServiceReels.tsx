@@ -25,9 +25,22 @@ const parseReelSource = (url: string | null | undefined) => {
   return { type: "mp4" as const, src: url, youtubeId: null };
 };
 
+const DEFAULT_SEEDED_REELS = [
+  {
+    id: "seed-1",
+    title: "AC Repair & Deep Servicing",
+    videoUrl: "/video1.mp4",
+  },
+  {
+    id: "seed-2",
+    title: "Home Deep Cleaning Experts",
+    videoUrl: "/video2.mp4",
+  },
+];
+
 function ReelCard({ reel }: { reel: any }) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const parsed = parseReelSource(reel.videoUrl);
+  const parsed = parseReelSource(reel.videoUrl || reel.video_url);
 
   return (
     <div className="w-[225px] sm:w-[235px] h-[400px] shrink-0 rounded-[32px] overflow-hidden bg-black relative shadow-xl border-4 border-neutral-900 transition-transform duration-300 hover:scale-[1.02]">
@@ -82,8 +95,7 @@ function ReelCard({ reel }: { reel: any }) {
 }
 
 export default function ServiceReels({ data }: { data?: any[] }) {
-  if (!data || !Array.isArray(data) || data.length === 0) return null;
-  const reelList = data;
+  const reelList = Array.isArray(data) && data.length > 0 ? data : DEFAULT_SEEDED_REELS;
 
   return (
     <section className="mx-auto sm:px-0 pt-0 sm:pt-2 pb-8 sm:pb-10 mb-6 sm:mb-10">
