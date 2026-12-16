@@ -2,7 +2,7 @@ import LayoutContainer from "./LayoutContainer";
 
 const STEPS = [
   {
-    title: "BOOK A SERVICE",
+    title: "Book a Service",
     description: "Choose your required service and book it online.",
     featured: false,
     icon: (
@@ -47,7 +47,7 @@ const STEPS = [
     ),
   },
   {
-    title: "WE ASSIGN A PROFESSIONAL",
+    title: "We Assign a Professional",
     description: "Our team assigns a skilled service provider for you.",
     featured: true,
     icon: (
@@ -97,7 +97,7 @@ const STEPS = [
     ),
   },
   {
-    title: "RELAX & GET IT DONE",
+    title: "Relax & Get It Done",
     description: "Sit back and relax while our professional completes the work.",
     featured: false,
     icon: (
@@ -154,19 +154,15 @@ export default function HowItWorks() {
           />
 
           {/* Header */}
-          <div className="relative z-10 text-center mb-8 sm:mb-12">
+          <div className="relative z-10 text-center mb-6 sm:mb-10">
             <div className="flex items-center justify-center gap-3 sm:gap-5 mb-2">
               <span className="h-[2px] w-8 sm:w-16 bg-gradient-to-r from-transparent to-[#FF6A00] rounded-full" />
-              <h2 className="text-lg sm:text-3xl font-extrabold tracking-tight text-[#0F172A] uppercase">
-                HOW{" "}
-                <span className="text-[#FF6A00] italic normal-case font-black">
-                  TASpro
-                </span>{" "}
-                WORKS
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900">
+                How <span className="text-[#FF6A00]">TASpro</span> Works
               </h2>
               <span className="h-[2px] w-8 sm:w-16 bg-gradient-to-l from-transparent to-[#FF6A00] rounded-full" />
             </div>
-            <p className="text-xs sm:text-base font-medium text-gray-600">
+            <p className="text-gray-500 text-xs sm:text-sm leading-relaxed">
               Book. Get Assigned. Relax.
             </p>
           </div>
@@ -195,11 +191,11 @@ export default function HowItWorks() {
                     {step.icon}
                   </div>
 
-                  <h3 className="text-sm sm:text-[15px] font-extrabold tracking-wide text-[#0F172A] uppercase">
+                  <h3 className="font-bold text-gray-900 text-sm sm:text-base">
                     {step.title}
                   </h3>
                   <span className="w-7 h-[2.5px] bg-[#FF6A00] rounded-full my-2" />
-                  <p className="text-xs sm:text-sm text-gray-600 max-w-[240px] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-gray-500 max-w-[240px] leading-relaxed">
                     {step.description}
                   </p>
                 </div>
