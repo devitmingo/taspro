@@ -29,6 +29,7 @@ interface HomeClientProps {
   initialCategoriesData?: any[];
   initialCities?: any[];
   featureSection?: React.ReactNode;
+  howItWorks?: React.ReactNode;
   whyChooseUs?: React.ReactNode;
   downloadApp?: React.ReactNode;
 }
@@ -39,6 +40,7 @@ export default function HomeClient({
   initialCategoriesData = [],
   initialCities = [],
   featureSection = null,
+  howItWorks = null,
   whyChooseUs = null,
   downloadApp = null,
 }: HomeClientProps) {
@@ -361,6 +363,8 @@ export default function HomeClient({
             <MajorServices data={dashboardData.major_services} />
           </div>
         )}
+
+        {howItWorks && <div className="cv-auto">{howItWorks}</div>}
 
         {dashboardData !== initialDashboardData ? (
           Array.isArray(dashboardData?.why_choose_us) && dashboardData.why_choose_us.length > 0 && (

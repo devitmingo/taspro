@@ -1,5 +1,6 @@
 import HomeClient from "@/components/HomeClient";
 import FeatureSection from "@/components/FeatureSection";
+import HowItWorks from "@/components/HowItWorks";
 import DownloadApp from "@/components/DownloadApp";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import { API_BASE_URL } from "@/config/api";
@@ -88,6 +89,7 @@ export default async function Home() {
       initialServicesData={initialServicesData}
       initialCities={initialCities}
       featureSection={<FeatureSection />}
+      howItWorks={<HowItWorks />}
       whyChooseUs={<WhyChooseUs data={whyChooseUsItems} />}
       downloadApp={<DownloadApp />}
     />
