@@ -170,8 +170,8 @@
 
 // export default WhyChooseUs;
 
-import Image from "next/image";
 import LayoutContainer from "./LayoutContainer";
+import SafeImage from "./SafeImage";
 
 const features = [
   {
@@ -242,15 +242,23 @@ const WhyChooseUs = ({ data }: { data?: any[] }) => {
   if (!data || !Array.isArray(data) || data.length === 0) return null;
 
   const finalFeatures = data.map((item, index) => {
-    const lowerTitle = (item.title || "").toLowerCase();
-    const mappedFromIcon = item.icon ? iconMap[item.icon] : null;
+    const lowerTitle = (item.title || "").toLowerCase().trim();
+    const rawIcon = typeof item.icon === "string" ? item.icon.trim() : "";
+    const apiIconUrl =
+      item.icon_url ||
+      (rawIcon.startsWith("http://") || rawIcon.startsWith("https://") || rawIcon.startsWith("/")
+        ? rawIcon
+        : null);
+    const mappedFromIcon = rawIcon ? iconMap[rawIcon] : null;
     const mappedFromTitle = titleIconMap[lowerTitle];
     const fallbackImage = defaultIconImages[index % defaultIconImages.length];
 
-    const image = mappedFromIcon || mappedFromTitle || fallbackImage;
+    const fallbackLocalIcon = mappedFromIcon || mappedFromTitle || fallbackImage;
+    const image = apiIconUrl || fallbackLocalIcon;
 
     return {
       image,
+      fallbackLocalIcon,
       title: item.title,
       description: item.description,
       color: item.color,
@@ -277,8 +285,9 @@ const WhyChooseUs = ({ data }: { data?: any[] }) => {
                 className="flex items-start gap-4"
               >
                 <div className="flex-shrink-0 mt-1">
-                  <Image
+                  <SafeImage
                     src={feature.image}
+                    fallbackSrc={feature.fallbackLocalIcon}
                     alt={feature.title}
                     width={40}
                     height={40}
