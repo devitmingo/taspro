@@ -25,28 +25,19 @@ const parseReelSource = (url: string | null | undefined) => {
   return { type: "mp4" as const, src: url, youtubeId: null };
 };
 
-const DEFAULT_REEL_POSTERS = [
-  "/reels/ac-repair.webp",
-  "/reels/chimney-cleaning.webp",
-  "/reels/washing-machine.webp",
-  "/reels/ro-service.webp",
-  "/reels/home-cleaning.webp",
-];
-
-const resolveReelPoster = (reel: any, index: number, youtubeId: string | null): string => {
-  if (reel.poster) return reel.poster;
+const resolveReelPoster = (reel: any, youtubeId: string | null): string | null => {
+  const apiPoster = reel.poster || reel.thumbnailUrl || reel.thumbnail_url || reel.thumbnail;
+  if (apiPoster) return apiPoster;
   if (youtubeId) return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
 
   const title = String(reel.title || "").toLowerCase();
-  if (title.includes("ac")) return "/reels/ac-repair.webp";
-  if (title.includes("chimney") || title.includes("kitchen")) return "/reels/chimney-cleaning.webp";
-  if (title.includes("washing")) return "/reels/washing-machine.webp";
-  if (title.includes("ro") || title.includes("purifier") || title.includes("water")) {
-    return "/reels/ro-service.webp";
-  }
-  if (title.includes("clean")) return "/reels/home-cleaning.webp";
+  if (/\bwashing\b/.test(title)) return "/reels/washing-machine.webp";
+  if (/\bchimney\b|\bkitchen\b/.test(title)) return "/reels/chimney-cleaning.webp";
+  if (/\bro\b|\bpurifier\b|\bwater\b/.test(title)) return "/reels/ro-service.webp";
+  if (/\bclean/.test(title)) return "/reels/home-cleaning.webp";
+  if (/\bac\b|air\s*conditioner/.test(title)) return "/reels/ac-repair.webp";
 
-  return DEFAULT_REEL_POSTERS[index % DEFAULT_REEL_POSTERS.length];
+  return null;
 };
 
 const DEFAULT_SEEDED_REELS = [
@@ -82,55 +73,87 @@ const DEFAULT_SEEDED_REELS = [
   },
 ];
 
-function ReelCard({ reel, index }: { reel: any; index: number }) {
-  const [isPlaying, setIsPlaying] = useState(false);
+interface ReelCardProps {
+  reel: any;
+  isPlaying: boolean;
+  onPlay: () => void;
+  onStop: () => void;
+  cardClassName?: string;
+}
+
+function ReelCard({ reel, isPlaying, onPlay, onStop, cardClassName = "" }: ReelCardProps) {
   const parsed = parseReelSource(reel.videoUrl || reel.video_url);
-  const posterSrc = resolveReelPoster(reel, index, parsed.youtubeId);
+  const posterSrc = resolveReelPoster(reel, parsed.youtubeId);
 
   return (
-    <div className="relative h-[310px] sm:h-[340px] rounded-2xl overflow-hidden bg-neutral-900 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 group">
+    <div
+      className={`relative rounded-[22px] overflow-hidden bg-neutral-950 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 group ${cardClassName}`}
+    >
       {isPlaying ? (
-        parsed.type === "youtube" && parsed.youtubeId ? (
-          <iframe
-            src={parsed.src}
-            title={reel.title || "Service Reel"}
-            className="w-full h-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        ) : (
-          <video
-            src={parsed.src}
-            poster={posterSrc}
-            autoPlay
-            controls
-            playsInline
-            className="w-full h-full object-cover bg-black"
-          />
-        )
+        <div className="relative w-full h-full bg-black">
+          {parsed.type === "youtube" && parsed.youtubeId ? (
+            <iframe
+              src={parsed.src}
+              title={reel.title || "Service Reel"}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          ) : (
+            <video
+              key={parsed.src}
+              src={parsed.src}
+              poster={posterSrc || undefined}
+              autoPlay
+              controls
+              playsInline
+              onEnded={onStop}
+              className="w-full h-full object-cover bg-black"
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label={`Stop ${reel.title || "TASPro Reel"}`}
+            className="absolute top-2.5 right-2.5 z-20 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       ) : (
         <button
           type="button"
-          onClick={() => setIsPlaying(true)}
+          onClick={onPlay}
           aria-label={`Play ${reel.title || "TASPro Reel"}`}
           className="w-full h-full relative block cursor-pointer border-0 p-0 text-left bg-neutral-900"
         >
-          <img
-            src={posterSrc}
-            alt={reel.title || "TASPro Service Reel"}
-            width={480}
-            height={640}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
+          {posterSrc ? (
+            <img
+              src={posterSrc}
+              alt={reel.title || "TASPro Service Reel"}
+              width={480}
+              height={640}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <video
+              src={`${parsed.src}#t=0.5`}
+              preload="metadata"
+              muted
+              playsInline
+              className="w-full h-full object-cover pointer-events-none transition-transform duration-500 group-hover:scale-105"
+            />
+          )}
 
-          {/* Bottom dark gradient & label */}
+          {/* Bottom dark gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
 
           {/* Centered White Play Circle with Orange Triangle */}
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-white/95 text-[#FF6A00] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
+            <span className="w-12 h-12 rounded-full bg-white/95 text-[#FF6A00] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
               <Play className="w-5 h-5 fill-[#FF6A00] text-[#FF6A00] ml-0.5" />
             </span>
           </span>
@@ -150,6 +173,7 @@ function ReelCard({ reel, index }: { reel: any; index: number }) {
 
 export default function ServiceReels({ data }: { data?: any[] }) {
   const [showAllModal, setShowAllModal] = useState(false);
+  const [activeReelKey, setActiveReelKey] = useState<string | null>(null);
   const reelList = Array.isArray(data) && data.length > 0 ? data : DEFAULT_SEEDED_REELS;
   const visibleReels = reelList.slice(0, 5);
 
@@ -169,7 +193,10 @@ export default function ServiceReels({ data }: { data?: any[] }) {
 
           <button
             type="button"
-            onClick={() => setShowAllModal(true)}
+            onClick={() => {
+              setActiveReelKey(null);
+              setShowAllModal(true);
+            }}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6A00] text-[#FF6A00] hover:bg-[#FF6A00] hover:text-white px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
           >
             <span>View All Reels</span>
@@ -177,18 +204,31 @@ export default function ServiceReels({ data }: { data?: any[] }) {
           </button>
         </div>
 
-        {/* 5-Column Desktop Grid / Horizontal Mobile Strip */}
-        <div className="grid grid-flow-col auto-cols-[205px] sm:auto-cols-[225px] lg:grid-flow-row lg:grid-cols-5 gap-4 overflow-x-auto lg:overflow-visible hide-scrollbar pb-2">
-          {visibleReels.map((reel, index) => (
-            <ReelCard key={reel.id || index} reel={reel} index={index} />
-          ))}
+        {/* Slim & Tall Vertical Reel Cards (only 1 active video at a time) */}
+        <div className="flex items-stretch lg:justify-between gap-4 sm:gap-5 overflow-x-auto lg:overflow-visible hide-scrollbar pb-2">
+          {visibleReels.map((reel, index) => {
+            const cardKey = `home-${reel.id ?? index}`;
+            return (
+              <ReelCard
+                key={cardKey}
+                reel={reel}
+                isPlaying={activeReelKey === cardKey}
+                onPlay={() => setActiveReelKey(cardKey)}
+                onStop={() => setActiveReelKey((prev) => (prev === cardKey ? null : prev))}
+                cardClassName="shrink-0 w-[182px] sm:w-[192px] lg:w-[184px] xl:w-[202px] h-[350px] sm:h-[385px] lg:h-[395px]"
+              />
+            );
+          })}
         </div>
       </LayoutContainer>
 
       {/* All Reels Modal */}
       {showAllModal && (
         <div
-          onClick={() => setShowAllModal(false)}
+          onClick={() => {
+            setActiveReelKey(null);
+            setShowAllModal(false);
+          }}
           className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div
@@ -206,7 +246,10 @@ export default function ServiceReels({ data }: { data?: any[] }) {
               </div>
               <button
                 type="button"
-                onClick={() => setShowAllModal(false)}
+                onClick={() => {
+                  setActiveReelKey(null);
+                  setShowAllModal(false);
+                }}
                 aria-label="Close Reels Modal"
                 className="p-2 rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors cursor-pointer"
               >
@@ -214,10 +257,20 @@ export default function ServiceReels({ data }: { data?: any[] }) {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {reelList.map((reel, index) => (
-                <ReelCard key={`modal-${reel.id || index}`} reel={reel} index={index} />
-              ))}
+            <div className="flex flex-wrap justify-center gap-4">
+              {reelList.map((reel, index) => {
+                const modalKey = `modal-${reel.id ?? index}`;
+                return (
+                  <ReelCard
+                    key={modalKey}
+                    reel={reel}
+                    isPlaying={activeReelKey === modalKey}
+                    onPlay={() => setActiveReelKey(modalKey)}
+                    onStop={() => setActiveReelKey((prev) => (prev === modalKey ? null : prev))}
+                    cardClassName="w-[185px] sm:w-[200px] h-[360px] sm:h-[395px]"
+                  />
+                );
+              })}
             </div>
           </div>
         </div>
